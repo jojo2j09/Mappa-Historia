@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mappa Historia — Diplomatie</title>
+<link rel="icon" type="image/png" href="Logo_pax_historia.png">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--bg:#0b1425;--panel:#101b30;--panel2:#17243d;--line:#2b3b58;--text:#edf3ff;--muted:#91a0b9;--blue:#1477e8;--gold:#e5b84b;--red:#d94b55;--green:#32a879}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 Inter,system-ui,Segoe UI,sans-serif;overflow:hidden}
+#map{position:fixed;inset:0;background:#08172e}.leaflet-container{background:#08172e}
+.leaflet-control-attribution{
+    display:block !important;
+    background:rgba(5,12,25,.65) !important;
+    color:#8491a5 !important;
+    border:none !important;
+    border-radius:5px !important;
+    padding:2px 5px !important;
+    font-size:9px !important;
+    opacity:.7;
+}
+  /* ASSOMBRIR LE FOND DE CARTE ET LES OCÉANS */
+.leaflet-tile {
+    filter: brightness(0.55) saturate(0.85);
+}
+.leaflet-control-attribution a{
+    color:#9aabc5 !important;
+    text-decoration:none !important;
+}.leaflet-control-zoom{border:1px solid var(--line)!important}.leaflet-control-zoom a{background:#14213a!important;color:white!important;border-color:var(--line)!important}
+.topbar{position:fixed;z-index:500;top:14px;left:14px;right:14px;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+.brand,.topstats,.top-actions{pointer-events:auto;background:#0d192deF;border:1px solid var(--line);border-radius:13px;padding:10px 14px;box-shadow:0 8px 30px #0005}
+.brand{font-weight:850;letter-spacing:.5px}.brand span{color:var(--gold)}.topstats{display:flex;gap:18px;font-size:13px;color:var(--muted)}.topstats b{color:var(--text)}.top-actions{display:flex;gap:8px}
+button,input,select,textarea{font:inherit}button{border:1px solid var(--line);border-radius:9px;padding:9px 13px;background:#202e49;color:var(--text);cursor:pointer;transition:.15s}button:hover{filter:brightness(1.2)}button:disabled{opacity:.4;cursor:not-allowed}.primary{background:var(--blue);border-color:#3188ed}.danger{background:#642b38;border-color:#91404a}.success{background:#1b604d;border-color:#287e65}.gold{background:#665020;border-color:#96712d}
+.panel{display:none!important;position:fixed;z-index:450;top:78px;left:14px;bottom:14px;width:340px;max-width:calc(100vw - 28px);background:#0d192df2;border:1px solid var(--line);border-radius:15px;box-shadow:0 12px 40px #0007;display:flex;flex-direction:column;overflow:hidden;backdrop-filter:blur(12px)}
+.panel-head{padding:16px;border-bottom:1px solid var(--line)}.panel-head h2{margin:0 0 3px;font-size:18px}.muted{color:var(--muted)}.small{font-size:12px}.panel-body{padding:14px;overflow:auto;flex:1}.section{margin-bottom:17px}.section h3{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:#aab8cf;margin:0 0 9px}
+.statgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.stat{background:var(--panel2);border:1px solid var(--line);padding:10px;border-radius:10px}.stat strong{display:block;font-size:19px}.stat span{font-size:11px;color:var(--muted)}
+.countrybox{background:#15233d;border:1px solid var(--line);padding:12px;border-radius:11px;margin-bottom:12px}.countrybox strong{font-size:16px}.countrybox p{margin:4px 0 0;color:var(--muted);font-size:12px}
+.search{width:100%;padding:11px 12px;border:1px solid var(--line);background:#0c1729;color:white;border-radius:9px;outline:none;margin-bottom:8px}.country-list{max-height:210px;overflow:auto;border:1px solid var(--line);border-radius:9px}.country-item{display:flex;justify-content:space-between;padding:9px 11px;border-bottom:1px solid #263550;cursor:pointer;font-size:13px}.country-item:hover,.country-item.active{background:#20385b}.country-item:last-child{border:0}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.actions button{font-size:12px;padding:10px 7px}.wide{width:100%}
+.bottom-hint{position:fixed;z-index:400;bottom:18px;left:50%;transform:translateX(-50%);background:#0d192de8;border:1px solid var(--line);padding:9px 14px;border-radius:10px;color:#bdc9dc;font-size:12px;pointer-events:none}
+.modal-back{position:fixed;z-index:1000;inset:0;background:#030914b8;display:flex;align-items:center;justify-content:center;padding:15px}.modal{width:560px;max-width:100%;max-height:90vh;overflow:hidden;background:#0e192c;border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 70px #000a;display:flex;flex-direction:column}.modal header{padding:17px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}.modal header h2{font-size:18px;margin:0}.modal-content{padding:18px;overflow:auto}.modal footer{padding:13px 18px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}
+.chatlog{height:310px;overflow:auto;background:#091426;border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0}.bubble{max-width:88%;padding:10px 12px;border-radius:12px;margin:8px 0;font-size:13px;white-space:pre-wrap}.bubble.me{background:#164f91;margin-left:auto}.bubble.them{background:#202d45}.bubble .who{font-size:10px;color:#aab8cf;margin-bottom:4px}.chatrow{display:flex;gap:8px}.chatrow input{flex:1;min-width:0;background:#0b172a;color:white;border:1px solid var(--line);border-radius:9px;padding:11px}
+.notice{border-left:3px solid var(--gold);background:#2c281b;padding:10px 12px;border-radius:6px;color:#ead9a9;font-size:12px;margin:10px 0}.logitem{padding:9px 0;border-bottom:1px solid #263550;font-size:12px;color:#c5d0e1}.tag{display:inline-block;padding:3px 7px;border-radius:20px;font-size:10px;background:#263a58;color:#c5d7f3;margin-left:5px}
+#startScreen{z-index:1200}.start-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.start-grid button{text-align:left;padding:12px}.start-grid button small{display:block;color:#aab8cf;margin-top:3px}
+@media(max-width:700px){.panel{top:auto;bottom:10px;left:10px;right:10px;width:auto;height:44vh;max-width:none}.topbar{top:8px;left:8px;right:8px;gap:6px}.brand{font-size:12px;padding:9px}.topstats{gap:8px;padding:8px;font-size:10px}.top-actions{padding:5px}.top-actions button{padding:7px;font-size:11px}.bottom-hint{display:none}}
+
+/* FENÊTRE DE PAYS ET FISCALITÉ */
+.country-popup{position:fixed;z-index:750;right:18px;bottom:18px;width:370px;max-width:calc(100vw - 28px);max-height:82vh;overflow:hidden;background:#101827;border:2px solid #26364f;border-radius:20px;box-shadow:0 18px 55px #000b;display:none;color:#f4f7ff}
+.country-popup.open{display:flex;flex-direction:column}
+.country-popup-head{padding:10px 12px 0;background:#111b2b}
+.country-flag{height:112px;border-radius:13px;border:2px solid #d5dbe5;display:flex;align-items:center;justify-content:center;font-size:70px;background:linear-gradient(90deg,#173b65 0 33.33%,#fff 33.33% 66.66%,#d62839 66.66%);overflow:hidden}
+.country-popup-title{display:flex;align-items:center;gap:9px;padding:10px 3px 8px;font-size:21px;font-weight:850}
+.country-popup-title button{margin-left:auto;padding:5px 10px;background:#25334a}
+.country-tabs{display:flex;gap:7px;padding:0 12px 10px;background:#111b2b}
+.country-tabs button{flex:1;padding:8px 6px;font-size:12px}
+.country-tabs button.active{background:#1b5b91;border-color:#398bd0}
+.country-popup-body{padding:13px;overflow:auto;min-height:0}
+.country-stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.country-stat{background:#1a2940;border:1px solid #30435f;border-radius:10px;padding:10px}
+.country-stat small{display:block;color:#9eacc2;font-size:11px}
+.country-stat strong{font-size:18px}
+.tax-section{background:#17243a;border:1px solid #2b3d58;border-radius:11px;padding:11px;margin:9px 0}
+.tax-section h3{margin:0 0 8px;font-size:13px;color:#e9c66c}
+.tax-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid #2b3a51;font-size:12px}
+.tax-row:last-child{border-bottom:0}
+.tax-row input[type=number]{width:76px;background:#0b1525;color:white;border:1px solid #405675;border-radius:7px;padding:6px;text-align:right}
+.tax-row input[type=range]{width:112px;accent-color:#e5b84b}
+.product-search{width:100%;padding:9px;background:#0b1525;border:1px solid #405675;border-radius:8px;color:white;margin:4px 0 8px}
+.product-list{max-height:240px;overflow:auto}
+.add-product{display:flex;gap:6px;margin-top:9px}
+.add-product input{min-width:0;flex:1;background:#0b1525;color:white;border:1px solid #405675;border-radius:8px;padding:8px}
+.add-product button{padding:7px 9px}
+.tax-note{font-size:11px;color:#9eacc2;line-height:1.4;margin-top:8px}
+@media(max-width:700px){.country-popup{right:10px;left:10px;bottom:10px;width:auto;max-height:72vh}.country-flag{height:82px;font-size:54px}}
+
+
+.lang-label{display:flex;align-items:center;gap:5px;color:#cbd6e8;font-size:12px}.lang-label select{background:#14213a;color:#fff;border:1px solid var(--line);border-radius:8px;padding:7px;max-width:125px}
+.start-grid{max-height:52vh;overflow:auto;padding-right:4px}.start-grid button{display:flex;align-items:center;gap:10px;min-width:0}.start-flag{font-size:25px}.country-flag{background:#17243a!important;font-size:76px}.country-hover{display:flex;align-items:center;gap:9px;padding:7px 10px;font-weight:800;font-size:14px}.country-hover .flag{font-size:24px}
+.country-popup{width:410px}.country-popup-title{font-size:20px}.country-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:10px 0}.country-actions button{font-size:12px;padding:9px 5px}.country-stat strong{font-size:16px}.economic-warning{padding:9px;border-radius:8px;background:#49351a;color:#ffdf9a;font-size:12px;margin:8px 0}.economic-good{background:#153b32;color:#9ce3c7}
+.army-marker{font-size:22px;filter:drop-shadow(0 2px 3px #000);white-space:nowrap}.war-marker{font-size:19px;filter:drop-shadow(0 2px 3px #000)}
+@media(max-width:700px){.account-status{display:none}.top-actions #openDiplomacy{display:none}.lang-label select{max-width:85px}.country-popup{width:auto}}
+
+
+/* COMPTE ET SAUVEGARDE EN LIGNE */
+.account-btn{background:#183b5d;border-color:#32648e}
+.account-status{font-size:11px;color:#aab8cf;max-width:145px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;align-self:center}
+.auth-field{display:block;width:100%;margin:8px 0;padding:11px 12px;border:1px solid var(--line);border-radius:9px;background:#091426;color:white}
+.auth-message{font-size:12px;min-height:18px;color:#e5b84b;margin-top:8px;white-space:pre-wrap}
+.auth-note{font-size:11px;color:var(--muted);line-height:1.5;margin-top:12px}
+
+</style>
+</head>
+<body>
+
+<div id="accountModal" class="modal-back" style="display:none">
+ <div class="modal" role="dialog" aria-modal="true" aria-labelledby="accountTitle">
+  <header><h2 id="accountTitle">Compte et sauvegarde</h2><button id="accountClose" type="button">✕</button></header>
+  <div class="modal-content">
+   <div id="authSignedOut">
+    <p class="muted small">Crée un compte ou connecte-toi pour retrouver ta partie sur tes autres appareils.</p>
+    <input id="authEmail" class="auth-field" type="email" autocomplete="email" placeholder="Adresse e-mail">
+    <input id="authPassword" class="auth-field" type="password" autocomplete="current-password" placeholder="Mot de passe (6 caractères minimum)">
+    <div class="actions"><button id="authSignIn" class="primary">Se connecter</button><button id="authSignUp" class="success">Créer un compte</button></div>
+    <div id="authMessage" class="auth-message" aria-live="polite"></div>
+    <p class="auth-note">La sauvegarde locale reste active même sans compte. La sauvegarde en ligne nécessite la configuration Supabase indiquée dans le fichier LISEZ-MOI.</p>
+   </div>
+   <div id="authSignedIn" style="display:none">
+    <p>Connecté avec <strong id="authUserEmail"></strong></p>
+    <p class="muted small" id="cloudSaveStatus">Sauvegarde en ligne activée.</p>
+    <div class="actions"><button id="saveNow" class="primary">☁️ Sauvegarder maintenant</button><button id="authSignOut" class="danger">Se déconnecter</button></div>
+    <div id="authMessageIn" class="auth-message" aria-live="polite"></div>
+   </div>
+  </div>
+ </div>
+</div>
+
+<div id="map"></div>
+<div class="topbar">
+  <div class="brand">MAPPA <span>HISTORIA</span></div>
+  <div class="topstats"><span>📅 <b id="year">2026</b></span><span>🏛️ <b id="topCountry">Aucun pays</b></span><span>💰 <b id="topTreasury">—</b></span></div>
+  <div class="top-actions"><label class="lang-label">🌐 <select id="languageSelect" aria-label="Langue"><option value="auto">Auto</option><option value="fr">Français</option><option value="en">English</option><option value="es">Español</option><option value="de">Deutsch</option><option value="it">Italiano</option><option value="pt">Português</option><option value="ru">Русский</option><option value="zh">中文</option><option value="ar">العربية</option></select></label><span id="accountStatus" class="account-status">Non connecté</span><button id="accountOpen" class="account-btn">👤 Compte</button><button id="openDiplomacy">💬 Diplomatie</button><button id="nextTurn" class="primary">Tour suivant ⏭</button></div>
+</div>
+<aside class="panel">
+  <div class="panel-head"><h2 id="panelTitle">Conseil du gouverneur</h2><div class="muted small" id="panelSubtitle">Sélectionne ton pays pour commencer</div></div>
+  <div class="panel-body">
+    <div class="section"><h3>Ton État</h3><div class="countrybox"><strong id="myCountry">Aucun pays sélectionné</strong><p id="myStatus">Clique sur un pays de la carte ou choisis-le dans la liste.</p></div>
+    <div class="statgrid">
+      <div class="stat"><strong id="economy">—</strong><span>Économie</span></div><div class="stat"><strong id="military">—</strong><span>Puissance militaire</span></div>
+      <div class="stat"><strong id="treasury">—</strong><span>Trésor</span></div><div class="stat"><strong id="stability">—</strong><span>Stabilité</span></div>
+    </div></div>
+    <div class="section"><h3>Relations et actions</h3><div class="countrybox"><strong id="targetName">Aucun pays ciblé</strong><p id="targetStatus">Clique sur un autre pays sur la carte pour le sélectionner.</p></div>
+    <div class="actions">
+      <button id="chatBtn">💬 Négocier</button><button id="allyBtn" class="success">🤝 Proposer une alliance</button>
+      <button id="pactBtn">🕊️ Non-agression</button><button id="warBtn" class="danger">⚔️ Déclarer la guerre</button><button id="invadeBtn" class="danger" disabled>🛡️ Lancer une invasion</button>
+    </div></div>
+    <div class="section"><h3>Choisir un pays</h3><input id="countrySearch" class="search" placeholder="Rechercher un pays..."><div id="countryList" class="country-list"></div></div>
+    <div class="section"><h3>Journal des événements</h3><div id="eventLog"><div class="logitem">Bienvenue dans Pax Historia. </div>
+  </div>
+</aside>
+<div class="bottom-hint">Clique sur un pays pour le sélectionner · Molette pour zoomer · Déplace la carte librement</div>
+
+<div class="modal-back" id="startScreen">
+ <div class="modal"><header><h2>👑 Choisis ton pays</h2></header>
+ <div class="modal-content"><p class="muted">Tu incarnes le dirigeant de cet État. Les autres pays seront gouvernés par des dirigeants simulés qui défendront leurs intérêts. Les drapeaux et noms suivent la langue choisie ou celle de ton navigateur.</p>
+ <input id="startSearch" class="search" placeholder="Rechercher un pays..."><div class="start-grid" id="startCountries"></div>
+ <div class="notice">Mode prototype : les décisions des gouverneurs sont simulées localement. Pour une véritable IA conversationnelle, connecte un serveur à l'API d'un modèle (ne place jamais ta clé API dans ce fichier HTML).</div></div></div>
+</div>
+
+
+<div class="country-popup" id="countryPopup" aria-live="polite">
+  <div class="country-popup-head">
+    <div class="country-flag" id="popupFlag">🌐</div>
+    <div class="country-popup-title"><span id="popupCountryName">Pays</span><button id="closeCountryPopup" aria-label="Fermer">✕</button></div>
+  </div>
+  <div class="country-tabs">
+    <button class="active" data-country-tab="overview">🏛️ Aperçu</button>
+    <button data-country-tab="tax">💰 Fiscalité</button>
+  </div>
+  <div class="country-popup-body" id="countryPopupBody"></div>
+</div>
+
+<div class="modal-back" id="chatModal" style="display:none">
+ <div class="modal"><header><h2 id="chatTitle">Discussion diplomatique</h2><button id="closeChat">✕</button></header>
+ <div class="modal-content"><div class="muted small" id="chatSub">Conversation officielle entre deux gouvernements.</div><div class="chatlog" id="chatLog"></div>
+ <div class="chatrow"><input id="chatInput" placeholder="Écris ton message diplomatique..."><button class="primary" id="sendChat">Envoyer</button></div>
+ <div class="notice">Le gouverneur répond en fonction de sa personnalité, de ses intérêts, des relations et de la situation diplomatique.</div></div>
+ <footer><button id="closeChat2">Fermer la discussion</button></footer></div>
+</div>
+<div class="modal-back" id="confirmModal" style="display:none"><div class="modal"><header><h2 id="confirmTitle">Confirmer l'action</h2><button id="cancelConfirm">✕</button></header><div class="modal-content" id="confirmText"></div><footer><button id="cancelConfirm2">Annuler</button><button class="danger" id="confirmAction">Confirmer</button></footer></div></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@turf/turf@7/turf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(() => {
+"use strict";
+const $=id=>document.getElementById(id);
+const map=L.map('map',{worldCopyJump:true,minZoom:2}).setView([25,5],2);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; OpenStreetMap contributors'
+}).addTo(map);
+let features=[], countryLayers=new Map(), countries=[], player=null,target=null,year=2026,turn=0;
+let state={},relations={},wars=new Set(),pending=null,chatHistory={};
+function saveGame(){
+ try{localStorage.setItem('mappaHistoriaSave',JSON.stringify({state,relations,wars:[...wars],player,year,turn,chatHistory,currentLanguage}))}
+ catch(e){console.warn('Sauvegarde locale impossible',e)}
+ queueCloudSave();
+}
+function loadGame(){try{const raw=localStorage.getItem('mappaHistoriaSave');if(!raw)return;const d=JSON.parse(raw);state=d.state||{};relations=d.relations||{};wars=new Set(d.wars||[]);player=d.player||null;year=Number(d.year)||2026;turn=Number(d.turn)||0;chatHistory=d.chatHistory||{};currentLanguage=d.currentLanguage||'auto'}catch(e){console.warn('Sauvegarde ignorée',e)}}
+
+// ===== COMPTES E-MAIL ET SAUVEGARDE CLOUD (Supabase) =====
+// Renseigne ces deux valeurs dans le fichier HTML avec les clés de TON projet Supabase.
+
+const SUPABASE_URL = 'https://yzyyiagplhczpayptmgn.supabase.co';
+
+const SUPABASE_ANON_KEY = 'sb_publishable_u6Rj8BdEuDAbaMmNXwDXwg_M-7WlNm3';
+let supabaseClient=null,authUser=null,cloudSaveTimer=null,cloudSaveBusy=false;
+function supabaseConfigured(){
+ return window.supabase && SUPABASE_URL.startsWith('https://') &&
+ !SUPABASE_URL.includes('TON-PROJET') && !SUPABASE_ANON_KEY.includes('COLLE_TA_CLE');
+}
+function authMessage(msg,inside=false){
+ const el=$(inside?'authMessageIn':'authMessage');if(el)el.textContent=msg||'';
+}
+function currentSaveData(){
+ return {state,relations,wars:[...wars],player,year,turn,chatHistory,currentLanguage};
+}
+function queueCloudSave(){
+ if(!authUser||!supabaseClient)return;
+ clearTimeout(cloudSaveTimer);
+ cloudSaveTimer=setTimeout(()=>writeCloudSave(false),1400);
+}
+async function writeCloudSave(showMessage=true){
+ if(!authUser||!supabaseClient||cloudSaveBusy)return;
+ cloudSaveBusy=true;
+ try{
+  const {error}=await supabaseClient.from('game_saves').upsert({
+   user_id:authUser.id,save_data:currentSaveData(),updated_at:new Date().toISOString()
+  },{onConflict:'user_id'});
+  if(error)throw error;
+  $('cloudSaveStatus').textContent='☁️ Partie sauvegardée en ligne.';
+  if(showMessage)authMessage('Sauvegarde en ligne effectuée.',true);
+ }catch(e){
+  console.error('Erreur sauvegarde cloud',e);
+  $('cloudSaveStatus').textContent='Erreur de sauvegarde en ligne : '+(e.message||'inconnue');
+  if(showMessage)authMessage('Impossible de sauvegarder : '+(e.message||e),true);
+ }finally{cloudSaveBusy=false}
+}
+function applySaveData(d){
+ if(!d)return;
+ state=d.state||{};relations=d.relations||{};wars=new Set(d.wars||[]);
+ player=d.player||null;year=Number(d.year)||2026;turn=Number(d.turn)||0;
+ chatHistory=d.chatHistory||{};currentLanguage=d.currentLanguage||'auto';
+ try{localStorage.setItem('mappaHistoriaSave',JSON.stringify(d))}catch(e){}
+ $('languageSelect').value=currentLanguage;
+ $('year').textContent=year;
+ $('topCountry').textContent=player?displayCountry(player):'Aucun pays';
+ if(player){initState(player);$('myCountry').textContent=displayCountry(player)}
+ updateUI();
+ if(typeof renderStart==='function')renderStart($('startSearch').value);
+}
+async function pullCloudSave(){
+ if(!authUser||!supabaseClient)return;
+ $('cloudSaveStatus').textContent='Récupération de la sauvegarde...';
+ try{
+  const {data,error}=await supabaseClient.from('game_saves').select('save_data').eq('user_id',authUser.id).maybeSingle();
+  if(error)throw error;
+  if(data&&data.save_data){
+   applySaveData(data.save_data);
+   $('cloudSaveStatus').textContent='☁️ Sauvegarde de ton compte chargée.';
+  }else{
+   await writeCloudSave(false);
+   $('cloudSaveStatus').textContent='Première sauvegarde créée à partir de cette partie.';
+  }
+ }catch(e){
+  console.error('Erreur chargement cloud',e);
+  $('cloudSaveStatus').textContent='Erreur de récupération : '+(e.message||e);
+ }
+}
+function refreshAuthUI(){
+ const connected=!!authUser;
+ $('authSignedOut').style.display=connected?'none':'block';
+ $('authSignedIn').style.display=connected?'block':'none';
+ $('accountStatus').textContent=connected?authUser.email:'Non connecté';
+ $('accountOpen').textContent=connected?'👤 Mon compte':'👤 Compte';
+ if(connected)$('authUserEmail').textContent=authUser.email||'';
+}
+async function initAccounts(){
+ if(!supabaseConfigured()){
+  $('accountStatus').textContent='Compte à configurer';
+  $('authMessage').textContent='Configuration requise : ajoute l’URL et la clé publique Supabase dans le code (voir LISEZ-MOI).';
+  return;
+ }
+ supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+ const {data}=await supabaseClient.auth.getSession();
+ authUser=data.session?.user||null;refreshAuthUI();
+ if(authUser)await pullCloudSave();
+ supabaseClient.auth.onAuthStateChange((_event,session)=>{
+  authUser=session?.user||null;refreshAuthUI();
+  if(authUser)setTimeout(()=>pullCloudSave(),0);
+ });
+}
+async function signInOrUp(mode){
+ const email=$('authEmail').value.trim(),password=$('authPassword').value;
+ if(!email||!password){authMessage('Saisis ton adresse e-mail et ton mot de passe.');return}
+ if(password.length<6){authMessage('Le mot de passe doit contenir au moins 6 caractères.');return}
+ if(!supabaseClient){authMessage('Le service de compte n’est pas encore configuré. Consulte LISEZ-MOI.');return}
+ authMessage('Connexion en cours...');
+ const result=mode==='signup'
+  ?await supabaseClient.auth.signUp({email,password})
+  :await supabaseClient.auth.signInWithPassword({email,password});
+ if(result.error){authMessage(result.error.message);return}
+ if(mode==='signup'&&!result.data.session){
+  authMessage('Compte créé ! Vérifie ta boîte e-mail pour confirmer ton adresse, puis connecte-toi.');
+ }else{
+  authUser=result.data.user;refreshAuthUI();authMessage('Connecté ! Chargement de ta sauvegarde...',true);
+  await pullCloudSave();
+ }
+}
+
+let popupCountry=null,activeCountryTab='overview',currentLanguage='auto',countryMeta={},armyMarkers=[],warMarkers=[];
+const productSeeds={
+'Alimentation':[
+'Tomate','Concombre','Courgette','Aubergine','Poivron','Carotte','Oignon','Ail','Échalote','Poireau','Laitue','Épinard','Brocoli','Chou-fleur','Chou rouge','Haricot vert','Petit pois','Maïs','Radis','Navet','Betterave','Potiron','Citrouille','Patate douce','Pomme de terre','Champignon','Avocat','Citron','Orange','Clémentine','Pamplemousse','Pomme','Poire','Banane','Raisin','Fraise','Framboise','Myrtille','Cerise','Pêche','Abricot','Prune','Melon','Pastèque','Ananas','Mangue','Kiwi','Noix de coco','Pain','Baguette','Pain de mie','Pain complet','Pain pita','Croissant','Pain au chocolat','Brioche','Farine','Levure boulangère','Riz','Semoule','Quinoa','Boulgour','Pâtes','Spaghetti','Macaroni','Lasagnes','Nouilles','Flocons d’avoine','Céréales','Muesli','Barre de céréales','Sucre','Miel','Confiture','Pâte à tartiner','Chocolat noir','Chocolat au lait','Cacao','Biscuits','Cookies','Gaufres','Chips','Pop-corn','Crackers','Biscottes','Lait','Lait végétal','Crème fraîche','Beurre','Margarine','Yaourt','Fromage blanc','Fromage râpé','Emmental','Camembert','Mozzarella','Chèvre','Œufs','Poulet','Dinde','Bœuf','Porc','Agneau','Jambon','Saucisson','Lardons','Steak haché','Saucisse','Poisson','Saumon','Thon','Sardines','Crevettes','Moules','Tofu','Lentilles','Pois chiches','Haricots rouges','Haricots blancs','Huile d’olive','Huile de tournesol','Vinaigre','Mayonnaise','Ketchup','Moutarde','Sauce tomate','Sauce soja','Sauce barbecue','Sauce béchamel','Sauce pesto','Sauce salade','Sel','Poivre','Paprika','Curry','Cannelle','Vanille','Café','Thé','Infusion','Eau minérale','Eau gazeuse','Jus d’orange','Jus de pomme','Limonade','Soda','Sirop','Soupe','Bouillon','Pizza surgelée','Frites surgelées','Glace','Compote','Conserve de tomates','Conserve de maïs','Cornichons','Olives','Corn-flakes'
+],
+'Maison et mobilier':[
+'Canapé','Fauteuil','Tabouret','Chaise','Chaise de bureau','Table basse','Table à manger','Bureau','Lit','Cadre de lit','Matelas','Sommier','Oreiller','Couette','Housse de couette','Drap-housse','Armoire','Commode','Chevet','Étagère','Bibliothèque','Meuble TV','Meuble à chaussures','Buffet','Vaisselier','Penderie','Miroir','Tapis','Paillasson','Rideau','Store','Tringle à rideau','Lampe de bureau','Lampe de chevet','Lampadaire','Plafonnier','Ampoule LED','Abat-jour','Horloge murale','Cadre photo','Panier de rangement','Boîte de rangement','Cintre','Corbeille à linge','Étendoir','Planche à repasser','Fer à repasser','Aspirateur','Balai','Serpillière','Seau','Pelle et balayette','Éponge','Chiffon microfibre','Poubelle','Sac poubelle','Réfrigérateur','Congélateur','Four','Four micro-ondes','Plaque de cuisson','Hotte aspirante','Lave-linge','Sèche-linge','Lave-vaisselle','Grille-pain','Bouilloire','Cafetière','Robot de cuisine','Mixeur','Blender','Bouilloire électrique','Ventilateur','Radiateur électrique','Climatiseur mobile','Déshumidificateur','Purificateur d’air','Détecteur de fumée'
+],
+'Cuisine et vaisselle':[
+'Assiette plate','Assiette creuse','Assiette à dessert','Bol','Saladier','Tasse','Mug','Verre à eau','Verre à vin','Flûte à champagne','Carafe','Bouteille isotherme','Gourde','Couverts','Couteau de cuisine','Couteau à pain','Planche à découper','Économe','Râpe','Passoire','Égouttoir','Louche','Spatule','Fouet','Pince de cuisine','Ouvre-boîte','Tire-bouchon','Décapsuleur','Casserole','Faitout','Marmite','Poêle','Wok','Plat à gratin','Moule à gâteau','Plaque de cuisson','Balance de cuisine','Minuteur','Boîte hermétique','Bocal en verre','Papier aluminium','Film alimentaire','Papier cuisson','Manique','Gant de cuisine','Tablier','Nappe','Set de table','Torchon','Essuie-tout','Distributeur de savon'
+],
+'Hygiène et beauté':[
+'Dentifrice','Brosse à dents','Brosse à dents électrique','Fil dentaire','Bain de bouche','Savon','Savon liquide','Gel douche','Shampooing','Après-shampooing','Masque capillaire','Déodorant','Parfum','Eau de toilette','Crème hydratante','Crème pour les mains','Crème solaire','Lait corporel','Baume à lèvres','Nettoyant visage','Eau micellaire','Coton','Coton-tige','Disque démaquillant','Mouchoirs','Papier toilette','Rasoir','Lames de rasoir','Mousse à raser','Après-rasage','Brosse à cheveux','Peigne','Sèche-cheveux','Lisseur','Tondeuse','Coupe-ongles','Lime à ongles','Vernis à ongles','Dissolvant','Maquillage','Mascara','Rouge à lèvres','Fond de teint','Correcteur','Pinceau de maquillage','Éponge maquillage','Serviette de bain','Gant de toilette','Culotte menstruelle','Protection hygiénique','Tampon','Coupe menstruelle'
+],
+'Entretien et nettoyage':[
+'Liquide vaisselle','Tablette lave-vaisselle','Sel régénérant','Liquide de rinçage','Lessive liquide','Lessive en poudre','Capsule de lessive','Adoucissant','Détachant textile','Savon de Marseille','Nettoyant multi-usage','Nettoyant vitres','Nettoyant sol','Nettoyant salle de bain','Nettoyant WC','Gel WC','Eau de Javel','Désinfectant de surface','Vinaigre ménager','Bicarbonate de soude','Percarbonate de soude','Décapant four','Déboucheur canalisation','Anti-calcaire','Dépoussiérant','Éponge grattante','Gant ménager','Sac aspirateur','Filtre aspirateur','Recharge diffuseur','Désodorisant','Répulsif insectes','Piège à mites','Produit anti-moisissure'
+],
+'Informatique et électronique':[
+'Téléphone','Smartphone','Téléphone fixe','Ordinateur portable','Ordinateur de bureau','Écran','Écran portable','Clavier','Souris','Tapis de souris','Webcam','Microphone USB','Casque audio','Écouteurs','Enceinte Bluetooth','Enceinte connectée','Barre de son','Imprimante','Scanner','Cartouche imprimante','Toner imprimante','Disque dur externe','SSD externe','Clé USB','Carte mémoire','Routeur Wi-Fi','Répéteur Wi-Fi','Modem','Câble Ethernet','Câble USB','Chargeur secteur','Chargeur sans fil','Batterie externe','Adaptateur HDMI','Câble HDMI','Hub USB','Station d’accueil','Onduleur','Tablette','Liseuse électronique','Montre connectée','Bracelet connecté','Console de jeux','Manette de jeu','Casque de réalité virtuelle','Téléviseur','Télécommande','Décodeur TV','Appareil photo','Objectif photo','Trépied','Drone grand public','Projecteur vidéo','Lampe connectée','Prise connectée','Ampoule connectée','Thermostat connecté','Caméra de surveillance domestique'
+],
+'Habillement et accessoires':[
+'T-shirt','Débardeur','Chemise','Polo','Pull','Sweat-shirt','Gilet','Veste','Manteau','Imperméable','Doudoune','Pantalon','Jean','Short','Bermuda','Jogging','Legging','Robe','Jupe','Costume','Blazer','Cravate','Nœud papillon','Pyjama','Peignoir','Sous-vêtement','Caleçon','Boxer','Chaussettes','Collants','Soutien-gorge','Maillot de bain','Écharpe','Bonnet','Casquette','Chapeau','Gants','Ceinture','Sac à dos','Sac à main','Sac de voyage','Portefeuille','Porte-monnaie','Lunettes de soleil','Lunettes de vue','Montre','Bijou','Baskets','Chaussures de ville','Chaussures de randonnée','Bottes','Sandales','Tongs','Chaussons','Parapluie'
+],
+'Bricolage et jardin':[
+'Marteau','Tournevis plat','Tournevis cruciforme','Perceuse','Visseuse','Scie à main','Scie sauteuse','Ponceuse','Mètre ruban','Niveau à bulle','Pince multiprise','Pince coupante','Clé à molette','Clé Allen','Boîte à outils','Vis','Boulon','Cheville murale','Clou','Équerre','Colle forte','Ruban adhésif','Ruban isolant','Mastic','Silicone','Peinture murale','Sous-couche peinture','Pinceau','Rouleau peinture','Bâche de protection','Papier abrasif','Planche de bois','Panneau MDF','Tasseau','Ciment','Mortier','Enduit','Carrelage','Joint carrelage','Papier peint','Prise électrique','Interrupteur','Rallonge électrique','Multiprise','Câble électrique','Ampoule','Tondeuse à gazon','Débroussailleuse','Taille-haie','Sécateur','Pelle de jardin','Râteau','Bêche','Arrosoir','Tuyau d’arrosage','Pot de fleurs','Terreau','Engrais','Graines de gazon','Graines de fleurs','Composteur','Bac à plantes','Gants de jardinage','Brouette'
+],
+'Bébé et enfants':[
+'Couche bébé','Lingette bébé','Lait infantile','Petit pot bébé','Biberon','Tétine','Chauffe-biberon','Stérilisateur biberon','Poussette','Siège auto bébé','Lit parapluie','Matelas à langer','Table à langer','Baignoire bébé','Transat bébé','Porte-bébé','Gigoteuse','Body bébé','Pyjama bébé','Bavoir','Jouet d’éveil','Hochet','Peluche','Poupée','Figurine','Jeu de construction','Puzzle','Jeu de société','Livre pour enfant','Crayons de couleur','Feutres','Cahier','Cartable','Trousse','Gourde enfant','Boîte à goûter','Trottinette enfant','Casque enfant','Ballon'
+],
+'Loisirs et sport':[
+'Livre','Magazine','Journal','Jeu vidéo','Jeu de société','Jeu de cartes','Puzzle adulte','Vélo','Vélo électrique','Trottinette','Casque vélo','Antivol vélo','Pompe à vélo','Ballon de football','Ballon de basketball','Ballon de volleyball','Raquette de tennis','Balles de tennis','Raquette de badminton','Volant de badminton','Table de ping-pong','Raquette de ping-pong','Tapis de yoga','Tapis de fitness','Haltère','Kettlebell','Corde à sauter','Élastique de musculation','Gourde sport','Sac de sport','Chaussures de sport','Maillot de sport','Tente','Sac de couchage','Matelas de camping','Sac de randonnée','Bâtons de randonnée','Lampe frontale','Réchaud de camping','Glacière','Canne à pêche','Moulinet de pêche','Appareil photo instantané','Instrument de musique','Guitare','Clavier musical','Corde de guitare','Médiator','Partitions musicales','Peinture acrylique','Toile à peindre','Pinceaux artistiques','Pâte à modeler','Kit couture','Aiguilles à tricoter','Pelote de laine'
+],
+'Transport et automobile':[
+'Voiture citadine','Berline','Break','SUV','Monospace','Utilitaire','Moto','Scooter','Casque moto','Pneu voiture','Pneu vélo','Batterie automobile','Huile moteur','Liquide de refroidissement','Liquide lave-glace','Liquide de frein','Filtre à huile','Filtre à air','Essuie-glace','Ampoule automobile','Chargeur batterie voiture','Câble de démarrage','Siège auto enfant','Rehausseur auto','Support téléphone voiture','GPS automobile','Caméra embarquée','Tapis de voiture','Housse de siège','Coffre de toit','Porte-vélos','Triangle de signalisation','Gilet réfléchissant','Kit de réparation pneu','Pompe à pied','Compresseur portable','Carburant','Borne de recharge domestique','Câble de recharge voiture électrique'
+],
+'Animaux':[
+'Croquettes pour chien','Pâtée pour chien','Friandise pour chien','Laisse pour chien','Collier pour chien','Harnais pour chien','Panier pour chien','Jouet pour chien','Brosse pour chien','Shampooing pour chien','Croquettes pour chat','Pâtée pour chat','Friandise pour chat','Litière pour chat','Bac à litière','Pelle à litière','Arbre à chat','Griffoir','Jouet pour chat','Panier pour chat','Cage de transport','Aquarium','Filtre aquarium','Nourriture pour poissons','Gravier aquarium','Gamelle','Fontaine à eau pour animaux','Cage pour rongeur','Foin pour lapin','Litière pour rongeur','Nourriture pour oiseaux','Perchoir','Nichoir','Bac à graines'
+],
+'Papeterie et bureau':[
+'Stylo bille','Stylo plume','Crayon à papier','Porte-mine','Gomme','Taille-crayon','Surligneur','Marqueur','Feutre permanent','Correcteur','Règle','Équerre scolaire','Rapporteur','Compas','Ciseaux','Colle en bâton','Colle liquide','Ruban correcteur','Carnet','Bloc-notes','Agenda','Calendrier','Cahier à spirale','Feuilles A4','Papier photo','Enveloppes','Timbres','Pochette plastique','Classeur','Intercalaires','Porte-vues','Chemise cartonnée','Agrafeuse','Agrafes','Perforatrice','Trombones','Élastiques','Calculatrice','Lampe de bureau','Destructeur de documents','Tableau blanc','Marqueur tableau blanc','Corbeille à papier'
+],
+'Santé et premiers secours':[
+'Pansement','Compresse stérile','Bande de gaze','Désinfectant cutané','Sérum physiologique','Thermomètre','Tensiomètre','Masque médical','Gants jetables','Poche de froid','Poche chauffante','Trousse de premiers secours','Coussin orthopédique','Attelle de poignet','Canne de marche','Pèse-personne','Brosse de massage','Bouchons d’oreilles','Masque de sommeil','Solution lentilles','Étui à lunettes','Pilulier','Bouillotte','Mouchoirs en papier'
+],
+'Énergie et équipement domestique':[
+'Lampe torche','Pile AA','Pile AAA','Pile bouton','Batterie rechargeable','Chargeur de piles','Panneau solaire','Batterie solaire','Groupe électrogène','Radiateur bain d’huile','Chauffage soufflant','Couverture chauffante','Ventilateur de plafond','Climatiseur fixe','Détecteur de monoxyde de carbone','Rallonge extérieure','Programmateur électrique','Compteur de consommation','Kit d’isolation fenêtre','Joint de porte'
+]
+};
+const additionalProductSeeds={"Outillage et bricolage":"\nTournevis plat|Tournevis cruciforme|Tournevis de précision|Tournevis isolé|Tournevis dynamométrique|Jeu de clés Allen|Clé à molette|Clé plate|Clé à pipe|Clé à cliquet|Clé dynamométrique|Clé à griffe|Pince universelle|Pince coupante|Pince multiprise|Pince à bec long|Pince à sertir|Pince étau|Pince à dénuder|Pince à circlips|Marteau de menuisier|Marteau arrache-clou|Maillet en caoutchouc|Massette|Massette de maçon|Scie égoïne|Scie à métaux|Scie sauteuse|Scie circulaire|Scie à onglet|Scie à guichet|Scie japonaise|Cutter|Ciseaux à tôle|Cisaille de jardin|Ciseau à bois|Burin|Pointeau|Rabot à main|Râpe à bois|Lime plate|Lime ronde|Mètre ruban|Mètre pliant|Niveau à bulle|Niveau laser|Équerre de menuisier|Fausse équerre|Compas à pointes|Pied à coulisse|Jauge d’épaisseur|Serre-joint|Étau d’établi|Établi pliant|Perceuse filaire|Perceuse à percussion|Visseuse sans fil|Perforateur|Meuleuse d’angle|Ponceuse orbitale|Ponceuse vibrante|Ponceuse à bande|Défonceuse|Dremel|Pistolet à colle|Pistolet à silicone|Agrafeuse murale|Cloueur pneumatique|Compresseur d’air|Nettoyeur haute pression|Aspirateur de chantier|Échelle télescopique|Escabeau|Tréteau|Bâche de protection|Bac à peinture|Rouleau à peinture|Pinceau plat|Pinceau rond|Spatule de peintre|Couteau à enduire|Taloche|Truelle|M auge de maçon|Platoir|Perforateur de carrelage|Coupe-carreaux|Pistolet à cartouche|Détecteur de câbles|Détecteur de montants|Lampe de chantier|Rallonge électrique|Enrouleur électrique|Multiprise de chantier|Cheville murale|Vis à bois|Vis à métaux|Boulon|Écrou|Rondelle|Clou de charpentier|Agrafe|Charnière|Équerre de fixation|Loquet de porte|Cadenas|Verrou|Poignée de porte|Serrure|Cylindre de serrure|Mousse expansive|Ruban adhésif de masquage|Ruban isolant|Colle à bois|Colle époxy|Colle PVC|Mastic acrylique|Mastic silicone|Enduit de rebouchage|Enduit de lissage|Mortier|Ciment|Plâtre|Joint de carrelage|Papier abrasif|Disque abrasif|Lame de scie sauteuse|Foret à bois|Foret à béton|Foret à métal|Embout de vissage|Douille de vissage\n","Jardin et extérieur":"\nBêche|Fourche-bêche|Pelle ronde|Pelle carrée|Pelle à neige|Râteau à feuilles|Râteau de jardin|Serfouette|Binette|Houe|Grelinette|Transplantoir|Plantoir à bulbes|Griffe de jardin|Désherbeur manuel|Sécateur|Sécateur à enclume|Ébrancheur|Échenilloir|Cisailles à haies|Cisailles à gazon|Taille-haie électrique|Tronçonneuse|Débroussailleuse|Coupe-bordure|Tondeuse à gazon|Scarificateur|Aérateur de pelouse|Broyeur de végétaux|Souffleur de feuilles|Ramasse-feuilles|Arrosoir|Tuyau d’arrosage|Enrouleur de tuyau|Pistolet d’arrosage|Lance d’arrosage|Programmateur d’arrosage|Goutteur d’irrigation|Aspersseur oscillant|Récupérateur d’eau de pluie|Cuve à eau|Pompe d’arrosage|Pompe immergée|Bassin de jardin|Bâche de bassin|Filtre de bassin|Épuisette de bassin|Brouette|Chariot de jardin|Sac à déchets verts|Composteur|Aérateur de compost|Terreau universel|Terreau pour semis|Compost|Paillage végétal|Billot de jardin|Pot de fleurs|Jardinière|Bac potager|Suspension pour plante|Tuteur à tomate|Tuteur en bambou|Treillis de jardin|Voile d’hivernage|Filet anti-insectes|Filet anti-oiseaux|Serre de jardin|Mini-serre|Cloche de forçage|Tunnel de culture|Bordure de jardin|Dalle de terrasse|Pavé autobloquant|Gravier décoratif|Sable de jeu|Géotextile|Bâche de paillage|Gazon en rouleau|Graines de gazon|Graines de tournesol|Bulbe de tulipe|Bulbe de narcisse|Bulbe de glaïeul|Rosier|Hortensia|Lavande|Laurier|Bambou|Arbre fruitier|Plant de fraisier|Plant de salade|Plant de courgette|Plant de poivron|Plant de basilic|Nichoir à oiseaux|Mangeoire à oiseaux|Abreuvoir à oiseaux|Hôtel à insectes|Maison à hérisson|Piège à limaces|Piquet de clôture|Grillage de jardin|Portillon|Brise-vue|Voile d’ombrage|Parasol déporté|Store banne|Hamac|Chaise longue|Bain de soleil|Table de jardin|Barbecue|Plancha|Brasero|Pelle à barbecue|Housse de barbecue|Bûche de bois|Granulés de bois|Bac à cendres\n","Papeterie et bureau":"\nStylo bille|Stylo plume|Stylo gel|Stylo roller|Crayon graphite|Crayon de couleur|Crayon aquarellable|Feutre fin|Feutre permanent|Surligneur|Marqueur tableau blanc|Marqueur peinture|Porte-mine|Mine de porte-mine|Gomme blanche|Gomme mie de pain|Taille-crayon|Règle graduée|Règle métallique|Équerre scolaire|Rapporteur|Compas scolaire|Cahier petits carreaux|Cahier grands carreaux|Cahier ligné|Cahier de dessin|Carnet de notes|Carnet de croquis|Bloc-notes|Bloc sténo|Papier millimétré|Papier calque|Papier dessin|Papier aquarelle|Papier photo|Papier cartonné|Papier origami|Enveloppe blanche|Enveloppe kraft|Enveloppe à bulles|Pochette plastique|Pochette cartonnée|Chemise à rabats|Classeur à anneaux|Intercalaires|Protège-cahier|Protège-documents|Porte-vues|Trieur|Boîte d’archives|Corbeille à courrier|Pot à crayons|Organiseur de bureau|Sous-main|Tapis de souris|Repose-poignet|Agrafeuse de bureau|Agrafes|Désagrafeuse|Perforatrice|Trombones|Pinces à dessin|Attaches parisiennes|Élastiques de bureau|Ruban correcteur|Correcteur liquide|Colle en bâton|Colle liquide scolaire|Ciseaux scolaires|Ciseaux de précision|Massicot|Rogneuse de papier|Tampon encreur|Encre pour tampon|Dateur|Porte-étiquette|Étiquettes autocollantes|Étiqueteuse|Ruban pour étiqueteuse|Calculatrice de poche|Calculatrice scientifique|Calculatrice de bureau|Tableau blanc|Tableau en liège|Chevalet de conférence|Punaise|Aimant de tableau|Porte-affiche|Lampe de bureau articulée|Repose-pieds de bureau|Fauteuil ergonomique|Support d’écran|Bras articulé pour écran|Support d’ordinateur portable|Support de téléphone de bureau|Destructeur de documents|Relieuse|Plastifieuse|Pochettes à plastifier|Cartouche d’encre|Toner d’imprimante|Papier imprimante|Étiquettes d’expédition|Balance postale|Tampon dateur|Ouvre-lettres|Humidificateur de doigts|Loupe de lecture|Marque-page|Agenda|Calendrier mural|Planning hebdomadaire|Porte-cartes de visite|Badge porte-nom|Lanière de badge\n","Électronique et accessoires":"\nTéléphone portable|Téléphone fixe|Téléphone sans fil|Téléphone satellite|Tablette tactile|Ordinateur portable|Ordinateur de bureau|Mini-ordinateur|Écran d’ordinateur|Écran portable|Clavier mécanique|Clavier compact|Clavier ergonomique|Souris filaire|Souris sans fil|Souris verticale|Trackball|Webcam|Microphone USB|Microphone cravate|Casque audio|Écouteurs filaires|Écouteurs sans fil|Enceinte Bluetooth|Enceinte connectée|Barre de son|Ampli audio|Lecteur MP3|Radio portable|Radio-réveil|Réveil connecté|Montre connectée|Bracelet connecté|Liseuse électronique|Console de jeux|Manette de jeu|Volant de jeu|Casque de réalité virtuelle|Station d’accueil|Hub USB|Adaptateur USB-C|Adaptateur HDMI|Adaptateur réseau|Câble USB-C|Câble micro-USB|Câble Lightning|Câble HDMI|Câble DisplayPort|Câble Ethernet|Câble audio jack|Câble optique audio|Chargeur secteur|Chargeur sans fil|Chargeur de voiture|Batterie externe|Pile AA|Pile AAA|Pile bouton|Batterie rechargeable|Chargeur de piles|Carte mémoire SD|Carte microSD|Clé USB|Disque dur externe|SSD externe|Disque dur interne|SSD interne|Boîtier de disque dur|Routeur Wi-Fi|Répéteur Wi-Fi|Point d’accès Wi-Fi|Modem internet|Switch réseau|NAS domestique|Imprimante laser|Imprimante jet d’encre|Imprimante photo|Scanner à plat|Scanner portable|Projecteur vidéo|Vidéoprojecteur portable|Écran de projection|Téléviseur|Lecteur Blu-ray|Lecteur DVD|Décodeur TV|Clé de streaming|Antenne TV intérieure|Antenne satellite|Télécommande universelle|Caméra de surveillance|Sonnette vidéo|Caméra sport|Appareil photo numérique|Objectif photo|Trépied photo|Flash photo|Carte capture vidéo|Stabilisateur vidéo|Drone civil|Gimbal pour smartphone|Ring light|Lampe LED USB|Ruban LED|Ampoule connectée|Prise connectée|Interrupteur connecté|Capteur de mouvement|Capteur de température|Station météo|Thermostat connecté|Détecteur de fumée connecté|Détecteur de fuite d’eau|Câble antivol ordinateur|Filtre écran confidentialité|Protection écran téléphone|Coque de téléphone|Étui tablette|Housse ordinateur portable|Support voiture téléphone|Stylet tactile|Pointe de stylet|Pavé numérique USB|Lecteur de cartes mémoire|Lecteur Blu-ray externe|Graveur DVD externe|Ventilateur USB|Tapis de souris XXL|Bras de microphone|Filtre anti-pop|Pied de microphone\n","Vêtements et accessoires":"\nT-shirt|Polo|Chemise|Chemisier|Débardeur|Pull|Gilet|Cardigan|Sweat-shirt|Sweat à capuche|Veste en jean|Veste imperméable|Veste coupe-vent|Blouson|Manteau|Doudoune|Parka|Trench-coat|Imperméable|Costume|Veste de costume|Pantalon de costume|Pantalon chino|Jean|Pantalon cargo|Pantalon de jogging|Legging|Short|Bermuda|Jupe|Robe|Combinaison|Salopette|Pyjama|Chemise de nuit|Peignoir|Robe de chambre|Sous-vêtement|Boxer|Slip|Caleçon|Soutien-gorge|Brassière|Chaussettes|Collants|Bas|Maillot de bain|Bonnet|Casquette|Chapeau|Bob|Écharpe|Foulard|Tour de cou|Gants|Moufles|Ceinture|Bretelles|Cravate|Nœud papillon|Pochette de costume|Sac à dos|Sac à main|Sac bandoulière|Sac cabas|Sac de voyage|Valise cabine|Valise soute|Trousse de toilette|Portefeuille|Porte-monnaie|Porte-cartes|Porte-clés|Lunettes de soleil|Lunettes de vue|Étui à lunettes|Montre analogique|Bracelet de montre|Boucles d’oreilles|Collier|Bracelet|Bague|Broche|Barrette à cheveux|Élastique à cheveux|Serre-tête|Pince à cheveux|Parapluie pliant|Parapluie canne|Poncho de pluie|Tablier de cuisine|Blouse de travail|Combinaison de travail|Chaussures de ville|Baskets|Chaussures de randonnée|Chaussures de sécurité|Bottes de pluie|Bottes de marche|Sandales|Tongs|Pantoufles|Chaussons|Escarpins|Mocassins|Derbies|Chaussures de sport|Semelles intérieures|Lacets|Cirage|Brosse à chaussures|Embauchoir|Imperméabilisant textile\n","Sports et loisirs":"\nBallon de football|Ballon de basketball|Ballon de volleyball|Ballon de handball|Ballon de rugby|Ballon de plage|Ballon de gymnastique|Ballon de pilates|Ballon de tennis|Raquette de tennis|Raquette de badminton|Raquette de squash|Raquette de padel|Volant de badminton|Filet de tennis|Filet de badminton|Panier de basketball|But de football|Cage de handball|Table de ping-pong|Raquette de ping-pong|Balle de ping-pong|Table de billard|Queue de billard|Jeu de fléchettes|Fléchettes|Cible de tir à l’arc|Arc de sport|Flèches de tir à l’arc|Carquois|Tapis de yoga|Brique de yoga|Sangle de yoga|Tapis de gymnastique|Tapis de fitness|Haltère|Kettlebell|Barre de musculation|Disque de musculation|Banc de musculation|Barre de traction|Élastique de fitness|Corde à sauter|Stepper|Vélo d’appartement|Tapis de course|Rameur|Vélo elliptique|Gourde de sport|Sac de sport|Serviette de sport|Chronomètre|Podomètre|Sifflet d’arbitre|Chasuble de sport|Cônes d’entraînement|Haie d’entraînement|Échelle de rythme|Bâton de marche nordique|Bâton de randonnée|Sac de randonnée|Sac d’hydratation|Boussole|Jumelles|Lampe frontale|Gourde filtrante|Matelas de camping|Sac de couchage|Tente de camping|Tarp de camping|Réchaud de camping|Cartouche de gaz de camping|Popote de camping|Chaise pliante|Table pliante|Glacière|Lampe de camping|Hamac de camping|Matelas gonflable|Pompe à matelas|Pagaie|Kayak|Canoë|Planche de paddle|Gilet de sauvetage|Palmes de natation|Masque de plongée|Tuba|Lunettes de natation|Bonnet de bain|Bouée|Planche de natation|Combinaison de plongée|Palmes de plongée|Masque de snorkeling|Skateboard|Trottinette|Roller en ligne|Patins à glace|Casque de vélo|Antivol de vélo|Pompe à vélo|Kit de réparation vélo|Pneu de vélo|Chambre à air|Sonnette de vélo|Éclairage de vélo|Porte-bidon vélo|Porte-vélo|Siège vélo enfant|Casque d’escalade|Harnais d’escalade|Mousqueton|Corde d’escalade|Chaussons d’escalade|Crash pad|Jeu de société|Jeu de cartes|Puzzle|Échiquier|Jeu de dames|Jeu de construction|Pâte à modeler|Peinture acrylique|Aquarelle|Pinceau d’artiste|Toile à peindre|Chevalet de peinture|Kit de couture|Machine à coudre|Aiguille à tricoter|Pelote de laine|Tambour à broder|Instrument de musique|Guitare acoustique|Guitare électrique|Basse électrique|Clavier musical|Piano numérique|Batterie acoustique|Ukulélé|Violon|Flûte traversière|Harmonica|Métronome|Accordeur électronique\n","Auto et mobilité":"\nPneu automobile|Roue de secours|Jante automobile|Enjoliveur|Batterie automobile|Chargeur de batterie automobile|Câble de démarrage|Compresseur portable|Manomètre de pneu|Cric hydraulique|Cric bouteille|Chandelle de levage|Clé en croix|Clé dynamométrique automobile|Démonte-pneu|Kit de réparation de pneu|Triangle de signalisation|Gilet réfléchissant|Trousse de premiers secours voiture|Extincteur automobile|Caméra embarquée|Support GPS|GPS automobile|Autoradio|Haut-parleur voiture|Amplificateur voiture|Antenne automobile|Essuie-glace|Balai d’essuie-glace arrière|Liquide lave-glace|Liquide de refroidissement|Huile moteur|Huile de transmission|Liquide de frein|Filtre à huile|Filtre à air moteur|Filtre habitacle|Bougie d’allumage|Ampoule de phare|Fusible automobile|Rétroviseur extérieur|Rétroviseur intérieur|Housse de siège auto|Tapis de sol voiture|Organiseur de coffre|Filet de coffre|Barre de toit|Coffre de toit|Porte-skis|Porte-vélos hayon|Chaînes à neige|Grattoir à givre|Housse de pare-brise|Pare-soleil voiture|Câble de recharge voiture électrique|Borne de recharge domestique|Adaptateur de recharge|Tapis de coffre|Housse de volant|Couvre-siège enfant|Siège auto bébé|Rehausseur auto|Poussette canne|Antivol volant|Antivol pédale|Alarme automobile|Traceur GPS véhicule|Chargeur USB voiture|Adaptateur allume-cigare|Aspirateur voiture|Nettoyant tableau de bord|Nettoyant jantes|Shampooing automobile|Cire automobile|Polish carrosserie|Chiffon de detailing|Gant de lavage auto|Seau de lavage auto|Brosse de jante|Raclette de vitre|Kit de rénovation des phares|Housse de voiture|Bâche de remorque|Sangle d’arrimage|Cale de roue|Rampe de levage|Bac de vidange|Entonnoir automobile|Clé à filtre|Extracteur de rotule|Jeu de douilles automobile|Lampe d’inspection|Combinaison de mécanicien|Gants de mécanicien|Tabouret roulant d’atelier\n","Animaux et fournitures":"\nCroquettes pour chien|Pâtée pour chien|Friandises pour chien|Os à mâcher pour chien|Laisse pour chien|Collier pour chien|Harnais pour chien|Muselière pour chien|Médaille pour chien|Gamelle pour chien|Distributeur d’eau pour chien|Fontaine à eau pour animaux|Panier pour chien|Coussin pour chien|Niche pour chien|Cage de transport pour chien|Sac de transport pour chien|Jouet à mâcher pour chien|Balle pour chien|Brosse pour chien|Peigne pour chien|Shampooing pour chien|Coupe-griffes pour chien|Tapis éducateur pour chien|Sacs à déjections canines|Bac à litière pour chat|Litière pour chat|Pelle à litière|Tapis de litière|Croquettes pour chat|Pâtée pour chat|Friandises pour chat|Herbe à chat|Arbre à chat|Griffoir pour chat|Jouet plumeau pour chat|Souris jouet pour chat|Balle distributrice pour chat|Collier pour chat|Harnais pour chat|Caisse de transport pour chat|Panier pour chat|Brosse pour chat|Peigne anti-puces|Fontaine pour chat|Gamelle anti-glouton|Porte pour chat|Filet de balcon pour chat|Cage pour rongeur|Litière pour rongeur|Foin pour lapin|Granulés pour lapin|Enclos pour lapin|Clapier|Biberon pour rongeur|Roue pour hamster|Tunnel pour hamster|Maison pour cochon d’Inde|Nourriture pour oiseaux|Mélange de graines pour oiseaux|Graines pour perruches|Cage à oiseaux|Perchoir pour oiseaux|Baignoire pour oiseaux|Nid pour oiseaux|Jouet pour perroquet|Nourriture pour poissons|Flocons pour poissons|Granulés pour poissons|Aquarium|Filtre d’aquarium|Pompe d’aquarium|Chauffage d’aquarium|Éclairage d’aquarium|Gravier d’aquarium|Décor d’aquarium|Épuisette d’aquarium|Test d’eau aquarium|Conditionneur d’eau aquarium|Nourriture pour tortue|Terrarium|Lampe chauffante terrarium|Thermostat terrarium|Substrat pour terrarium|Cachette pour reptile|Gamelle pour reptile|Transporteur pour animaux|Barrière de sécurité pour chien|Piquet d’attache pour chien|Gilet de sauvetage pour chien|Serviette microfibre pour animaux|Shampooing pour chat|Brosse anti-poils|Rouleau adhésif anti-poils|Désodorisant litière|Sac de transport pour rongeur|Abreuvoir pour lapin|Mangeoire pour poules|Poulailler|Nichoir pour poules|Pondoir|Abreuvoir pour volailles|Grain pour poules|Filet à poules|Couveuse à œufs\n","Santé et premiers secours":"\nThermomètre médical|Thermomètre frontal|Tensiomètre électronique|Oxymètre de pouls|Pèse-personne|Pèse-bébé|Balance de cuisine médicale|Poche de froid|Bouillotte|Coussin chauffant|Compresse chaude|Pansement adhésif|Pansement hydrocolloïde|Compresse stérile|Bande extensible|Bande cohésive|Bande de gaze|Sparadrap|Désinfectant cutané|Sérum physiologique|Solution antiseptique|Pince à échardes|Pince à épiler|Ciseaux médicaux|Ciseaux à bouts ronds|Pince à tiques|Tire-tique|Masque chirurgical|Masque respiratoire filtrant|Gants d’examen|Gel hydroalcoolique|Savon antiseptique|Poche à glace|Attelle de poignet|Attelle de cheville|Écharpe de bras|Genouillère|Chevillère|Coudière|Ceinture lombaire|Coussin orthopédique|Semelle orthopédique|Canne de marche|Béquilles|Déambulateur|Fauteuil roulant|Tabouret de douche|Barre d’appui de salle de bain|Tapis antidérapant de douche|Siège de baignoire|Pilulier hebdomadaire|Coupe-comprimé|Broyeur de comprimés|Boîte à médicaments|Porte-ordonnance|Pèse-personne impédancemètre|Lampe de luminothérapie|Humidificateur médical|Nébuliseur|Chambre d’inhalation|Masque d’inhalation|Brosse de massage|Rouleau de massage|Balle de massage|Pistolet de massage|Bande de kinésiologie|Bande de résistance rééducation|Coussin de positionnement|Oreiller cervical|Masque de sommeil|Bouchons d’oreilles|Bouchons anti-bruit|Lunettes de lecture|Loupe grossissante|Canne blanche|Réveil vibrant|Alarme personnelle médicale|Trousse de secours|Couverture de survie|Pansement compressif|Garrot médical|Sac à déchets médicaux|Collecteur d’aiguilles\n","Bébé et puériculture":"\nBiberon|Tétine de biberon|Goupillon à biberon|Stérilisateur de biberons|Chauffe-biberon|Égouttoir à biberons|Doseur de lait en poudre|Boîte doseuse de lait|Lait infantile|Petit pot bébé|Compote bébé|Céréales infantiles|Assiette bébé|Bol ventouse bébé|Cuillère bébé|Fourchette bébé|Gobelet d’apprentissage|Tasse à bec|Bavoir|Bavoir à manches|Anneau de dentition|Jouet de dentition|Sucette bébé|Attache-sucette|Boîte à sucette|Thermomètre de bain|Baignoire bébé|Transat de bain bébé|Cape de bain bébé|Serviette bébé|Gel lavant bébé|Shampooing bébé|Crème de change|Liniment bébé|Couches jetables|Couches lavables|Insert absorbant|Voile de protection couche|Sac à couches|Poubelle à couches|Matelas à langer|Housse de matelas à langer|Sac à langer|Tapis à langer nomade|Lit bébé|Berceau|Cododo|Matelas bébé|Alèse bébé|Drap-housse bébé|Gigoteuse|Tour de lit respirant|Mobile musical bébé|Veilleuse bébé|Babyphone audio|Babyphone vidéo|Barrière de lit|Barrière de sécurité escalier|Parc bébé|Tapis d’éveil|Arche d’éveil|Hochet|Doudou|Peluche bébé|Livre en tissu|Livre de bain|Cube d’activité|Jouet empilable|Anneaux à empiler|Porte-bébé|Écharpe de portage|Poussette|Poussette tout-terrain|Nacelle de poussette|Habillage pluie poussette|Ombrelle de poussette|Chancelière poussette|Organiseur de poussette|Planche à poussette|Siège vélo bébé|Casque bébé|Chaise haute|Réhausseur de chaise|Transat bébé|Balancelle bébé|Trotteur bébé|Barrière de cheminée|Bloque-porte bébé|Protège-coins|Cache-prises|Verrou de placard|Housse de matelas bébé|Coussin d’allaitement|Tire-lait manuel|Tire-lait électrique|Coussinets d’allaitement|Bouts de sein|Sachets de conservation du lait|Brosse à cheveux bébé|Peigne bébé|Coupe-ongles bébé|Mouche-bébé|Aspirateur nasal bébé|Lange en coton|Couverture bébé|Chaussons bébé|Chaussettes bébé|Body bébé|Pyjama bébé|Bonnet bébé|Combinaison pilote bébé\n"};
+for(const [category,raw] of Object.entries(additionalProductSeeds)){productSeeds[category]=(productSeeds[category]||[]).concat(raw.split('|').map(x=>x.trim()).filter(Boolean));}
+const moreProductSeeds={"Loisirs créatifs et musique":"\nPapier créatif|Papier scrapbooking|Papier origami japonais|Carton plume|Carton ondulé|Feuille de mousse EVA|Feuille de feutrine|Feuille de liège|Papier mâché|Pâte polymère|Argile autodurcissante|Argile de modelage|Plâtre de moulage|Moule en silicone|Résine époxy de loisirs|Pigment pour résine|Vernis de finition|Colle textile|Colle pailletée|Colle repositionnable|Ruban washi|Ruban de masquage artistique|Ruban satin|Ruban gros-grain|Ruban organza|Fil à broder|Fil à coudre|Fil à crocheter|Fil de nylon|Fil de pêche|Aiguille à coudre|Aiguille à broder|Aiguille à tapisserie|Aiguille circulaire à tricoter|Crochet à laine|Dé à coudre|Enfile-aiguille|Découd-vite|Cercle à broder|Métier à tisser|Navette de tissage|Tambour de broderie|Bouton pression|Bouton en bois|Fermeture éclair|Fermeture invisible|Biais textile|Thermocollant|Entoilage textile|Patron de couture|Craie de tailleur|Ciseaux de couture|Cutter rotatif|Tapis de découpe|Règle patchwork|Pistolet à chaleur|Poinçon de reliure|Perforatrice créative|Emporte-pièce|Tampon encreur créatif|Encre pigmentaire|Encre aquarelle|Stylo calligraphie|Plume de calligraphie|Encre de Chine|Papier calligraphie|Bloc aquarelle|Carnet de voyage|Crayon fusain|Crayon pastel|Craie pastel|Pastel à l’huile|Pastel sec|Gouache|Peinture à l’huile|Peinture pour tissu|Peinture pour verre|Peinture pour céramique|Médium acrylique|Gesso|Vernis damar|Palette de peinture|Couteau à peindre|Pinceau éventail|Pinceau langue de chat|Pinceau rond fin|Pinceau lavis|Pinceau brosse|Porte-mine dessin|Estompe dessin|Fixatif pour dessin|Pupitre de musique|Pied de partition|Housse de guitare|Sangle de guitare|Médiator|Jeu de cordes guitare|Capodastre|Accordeur à pince|Câble instrument|Pédale d’effet guitare|Pédale sustain|Pupitre clavier|Baguettes de batterie|Peau de caisse claire|Peau de grosse caisse|Métronome mécanique|Diapason|Harmonica chromatique|Flûte à bec|Clarinette|Saxophone alto|Trompette|Trombone|Cajón|Kalimba|Maracas|Tambourin|Triangle musical|Cymbale|Pédale de grosse caisse|Stand guitare|Stand clavier|Stand enceinte|Casque de studio|Carte son externe|Interface audio USB|Enregistreur audio portable|Panneau acoustique|Filtre anti-réflexion|Pop filter micro\n","Rangement et organisation":"\nBoîte à chaussures|Boîte à bijoux|Boîte à montres|Boîte à couture|Boîte à outils|Boîte à vis|Boîte à compartiments|Boîte de rangement sous lit|Boîte de rangement empilable|Bac de rangement transparent|Bac à roulettes|Panier à linge pliable|Panier à linge compartimenté|Sac de rangement sous vide|Housse de rangement sous vide|Housse de vêtement|Housse de costume|Housse de robe|Housse de couette de rangement|Organiseur de tiroir|Séparateur de tiroir|Range-couverts|Range-épices|Porte-capsules de café|Porte-bouteilles|Range-couvercles|Range-poêles|Support à casseroles|Étagère à chaussures|Range-chaussures suspendu|Organiseur de placard|Organiseur de penderie|Boîte à chapeaux|Porte-cravates|Porte-ceintures|Porte-foulards|Porte-sacs|Cintre pantalon|Cintre jupe|Cintre antidérapant|Cintre enfant|Cintre en bois|Cintre gain de place|Crochet mural|Patère de porte|Patère murale|Porte-manteau sur pied|Porte-parapluies|Porte-clés mural|Vide-poches|Plateau de rangement|Corbeille de rangement|Panier tressé|Panier de pique-nique|Sac cabas pliable|Sac de courses isotherme|Sac de rangement jouets|Filet de rangement|Poche de rangement suspendue|Organiseur de coffre voiture|Organiseur de siège auto|Pochette de rangement câble|Boîte à câbles|Attache-câble|Serre-câble réutilisable|Enrouleur de câble|Range-télécommande|Support mural télécommande|Porte-revues|Porte-journaux|Porte-documents|Trieur mural|Boîte à courrier|Organiseur de courrier|Porte-clés à code|Armoire à pharmacie|Boîte à pharmacie|Boîte à piles|Boîte à ampoules|Range-outils mural|Panneau perforé d’atelier|Crochet de rangement garage|Étagère métallique garage|Armoire de garage|Support à vélos mural|Râtelier à vélos|Porte-skis mural|Porte-balais mural|Support mural tuyau|Dérouleur mural|Dévidoir de ficelle|Boîte à couture compartimentée|Porte-bobines|Range-aiguilles|Pochette de voyage|Organiseur de valise|Cube de rangement de valise|Pèse-bagage|Étiquette de bagage|Cadenas de valise|Sangle de valise|Porte-passeport|Étui de documents de voyage\n","Équipements domestiques":"\nDétecteur de monoxyde de carbone|Détecteur de gaz|Détecteur d’inondation|Alarme de porte|Alarme de fenêtre|Sirène extérieure|Caméra bébé|Interphone vidéo|Interphone audio|Serrure connectée|Clavier à code de porte|Coffre-fort domestique|Boîte à clés sécurisée|Verrou de fenêtre|Bloque-fenêtre|Ferme-porte|Judas de porte|Butée de porte|Boudin de porte|Joint de fenêtre|Moustiquaire de fenêtre|Moustiquaire de porte|Rideau thermique|Film isolant de fenêtre|Film occultant|Film anti-UV|Store vénitien|Store enrouleur|Store bateau|Panneau japonais|Tringle extensible|Embrasse de rideau|Anneau de rideau|Crochet de rideau|Tapis d’entrée|Tapis de couloir|Tapis de bain|Tapis de cuisine|Tapis antidérapant|Descente de lit|Housse de canapé|Housse de fauteuil|Housse de chaise|Housse de table à repasser|Housse de coussin|Garnissage de coussin|Coussin décoratif|Coussin de sol|Pouf de rangement|Repose-pieds|Paravent intérieur|Séparateur de pièce|Panneau acoustique mural|Panneau mural décoratif|Miroir grossissant|Miroir sur pied|Miroir de salle de bain|Armoire de toilette|Étagère de douche|Panier de douche|Distributeur de papier toilette|Porte-brosse WC|Brosse WC|Abattant WC|Réducteur WC enfant|Marchepied salle de bain|Porte-serviettes|Patère de salle de bain|Distributeur de savon mural|Porte-savon|Gobelet de salle de bain|Rideau de douche|Barre de douche|Flexible de douche|Pommeau de douche|Mitigeur de lavabo|Bonde de lavabo|Siphon de lavabo|Déboucheur à ventouse|Furet de plomberie|Clé de lavabo|Joint de robinet|Aérateur de robinet|Filtre de robinet|Filtre à eau domestique|Carafe filtrante|Cartouche filtrante|Adoucisseur d’eau|Détecteur de fuite connecté|Bac de récupération d’eau|Pompe de relevage domestique|Ventilateur de plafond|Ventilateur de table|Ventilateur colonne|Chauffage soufflant|Convecteur électrique|Radiateur bain d’huile|Panneau rayonnant|Sèche-serviettes|Couverture chauffante|Surmatelas chauffant|Climatiseur fixe|Purificateur d’air HEPA|Filtre de purificateur|Diffuseur d’huiles essentielles|Nébuliseur d’arômes|Désodorisant électrique|Moustiquaire électrique|Lampe anti-moustiques|Piège à insectes électrique|Déshumidificateur à compresseur|Absorbeur d’humidité|Recharge absorbeur d’humidité|Humidificateur ultrasonique|Filtre de hotte|Filtre de réfrigérateur|Filtre aspirateur|Sac aspirateur|Brosse aspirateur|Flexible aspirateur|Tête de balai vapeur|Serpillière microfibre|Recharge balai spray|Raclette de sol|Brosse à joints|Brosse à radiateur|Plumeau télescopique|Dépoussiéreur électrique\n","Accessoires de cuisine et conservation":"\nMoulin à poivre|Moulin à sel|Moulin à café manuel|Moulin à café électrique|Balance de précision cuisine|Thermomètre de cuisson|Sonde de cuisson|Thermomètre de réfrigérateur|Minuteur mécanique|Minuteur numérique|Mandoline de cuisine|Hachoir manuel|Hachoir électrique|Presse-ail|Presse-agrumes manuel|Presse-agrumes électrique|Extracteur de jus|Centrifugeuse|Machine à pâtes|Rouleau à pâtisserie|Tapis de cuisson silicone|Tapis de pâtisserie|Poche à douille|Douille à pâtisserie|Spatule coudée|Corne de pâtissier|Coupe-pâte|Grille de refroidissement|Chalumeau de cuisine|Moule à muffins|Moule à cake|Moule à tarte|Moule à madeleines|Moule à cannelés|Moule à savarin|Moule à charnière|Cercle à pâtisserie|Cadre à pâtisserie|Emporte-pièce biscuit|Presse à biscuits|Découpoir à ravioli|Moule à ravioli|Panier vapeur|Cuiseur à riz|Cuiseur vapeur|Autocuiseur|Cocotte en fonte|Cocotte-minute|Friteuse|Friteuse à air|Appareil à raclette|Appareil à fondue|Appareil à gaufres|Appareil à crêpes|Appareil à panini|Machine à pain|Yaourtière|Déshydrateur alimentaire|Machine sous vide|Sacs sous vide alimentaires|Rouleau sous vide|Boîte de conservation verre|Boîte de conservation plastique|Boîte à lunch|Boîte à bento|Sac à sandwich réutilisable|Gourde alimentaire|Bouteille de conservation|Bocal à confiture|Bocal à épices|Bocal à céréales|Distributeur de céréales|Distributeur de boisson|Pichet isotherme|Thermos alimentaire|Lunch bag|Sac isotherme repas|Pains de glace|Poche de congélation|Sachet de conservation|Étiquette alimentaire|Pince à sachet|Lien de fermeture alimentaire|Couvercle extensible silicone|Couvercle anti-éclaboussures|Cloche micro-ondes|Plateau tournant micro-ondes|Grille de four|Plaque pâtisserie|Pierre à pizza|Pelle à pizza|Ciseaux à pizza|Roulette à pizza|Coupe-fromage|Râpe à fromage rotative|Trancheuse à légumes|Trancheuse à fromage|Couteau à huîtres|Casse-noix|Casse-noisettes|Pique à brochette|Brochette inox|Presse-purée|Moulin à légumes|Écrase-purée|Écumoire|Araignée de cuisine|Cuillère doseuse|Verre doseur|Pichet gradué|Entonnoir inox|Entonnoir pliable|Passoire fine|Chinois de cuisine|Tamis à farine|Essoreuse à salade|Pince à arêtes|Pince à crustacés|Curette à homard|Ouvre-bocal|Ouvre-boîte électrique|Aiguiseur de couteaux|Fusil à aiguiser|Bloc couteaux|Barre aimantée à couteaux|Porte-rouleau essuie-tout|Distributeur de film alimentaire|Distributeur papier aluminium\n"};
+for(const [category,raw] of Object.entries(moreProductSeeds)){productSeeds[category]=(productSeeds[category]||[]).concat(raw.split('|').map(x=>x.trim()).filter(Boolean));}
+var productCatalog=[];
+const seenProducts=new Set();
+for(const [category,names] of Object.entries(productSeeds)){
+ for(const rawName of names){
+  const name=rawName.trim();
+  const normalized=name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase();
+  if(seenProducts.has(normalized))continue;
+  seenProducts.add(normalized);
+  productCatalog.push({name,category,base:Math.max(2,Math.round(5+(name.length*2.7)+(category.length*1.1)))});
+ }
+}
+// Pas de déclinaisons artificielles : un produit courant n’apparaît qu’une seule fois.
+
+
+const countryCodes={France:'FR',Germany:'DE',Spain:'ES',Portugal:'PT',Italy:'IT',Belgium:'BE',Netherlands:'NL','United Kingdom':'GB',Russia:'RU','United States':'US',China:'CN',Japan:'JP',Canada:'CA',Brazil:'BR',India:'IN',Australia:'AU',Mexico:'MX',Switzerland:'CH',Ukraine:'UA',Poland:'PL',Turkey:'TR',Egypt:'EG',Morocco:'MA',Algeria:'DZ',Tunisia:'TN',Sweden:'SE',Norway:'NO',Finland:'FI',Ireland:'IE',Greece:'GR',Austria:'AT',Denmark:'DK',Iceland:'IS',SouthAfrica:'ZA','South Africa':'ZA',Argentina:'AR',Chile:'CL',Colombia:'CO',Peru:'PE',Indonesia:'ID',Thailand:'TH',Vietnam:'VN',Pakistan:'PK',Iran:'IR',Iraq:'IQ',Israel:'IL','South Korea':'KR','North Korea':'KP',NewZealand:'NZ','New Zealand':'NZ',Nigeria:'NG',Kenya:'KE',Ethiopia:'ET',Ghana:'GH'};
+const countryAliases={'United States':'US','United Kingdom':'GB','Russia':'RU','South Korea':'KR','North Korea':'KP','Czechia':'CZ','Ivory Coast':'CI','Côte d’Ivoire':'CI','Democratic Republic of the Congo':'CD','Republic of the Congo':'CG','Tanzania':'TZ','Vietnam':'VN','Syria':'SY','Laos':'LA','Moldova':'MD','Bolivia':'BO','Venezuela':'VE','Iran':'IR','Brunei':'BN','Cape Verde':'CV','Cabo Verde':'CV','Eswatini':'SZ','Swaziland':'SZ','North Macedonia':'MK','Turkey':'TR','Türkiye':'TR','Palestine':'PS','Kosovo':'XK','Antarctica':'AQ'};
+const isoByName={"Aruba":"AW","Afghanistan":"AF","Islamic Republic of Afghanistan":"AF","Angola":"AO","Republic of Angola":"AO","Anguilla":"AI","Åland Islands":"AX","Albania":"AL","Republic of Albania":"AL","Andorra":"AD","Principality of Andorra":"AD","United Arab Emirates":"AE","Argentina":"AR","Argentine Republic":"AR","Armenia":"AM","Republic of Armenia":"AM","American Samoa":"AS","Antarctica":"AQ","French Southern Territories":"TF","Antigua and Barbuda":"AG","Australia":"AU","Austria":"AT","Republic of Austria":"AT","Azerbaijan":"AZ","Republic of Azerbaijan":"AZ","Burundi":"BI","Republic of Burundi":"BI","Belgium":"BE","Kingdom of Belgium":"BE","Benin":"BJ","Republic of Benin":"BJ","Bonaire, Sint Eustatius and Saba":"BQ","Burkina Faso":"BF","Bangladesh":"BD","People's Republic of Bangladesh":"BD","Bulgaria":"BG","Republic of Bulgaria":"BG","Bahrain":"BH","Kingdom of Bahrain":"BH","Bahamas":"BS","Commonwealth of the Bahamas":"BS","Bosnia and Herzegovina":"BA","Republic of Bosnia and Herzegovina":"BA","Saint Barthélemy":"BL","Belarus":"BY","Republic of Belarus":"BY","Belize":"BZ","Bermuda":"BM","Bolivia, Plurinational State of":"BO","Bolivia":"BO","Plurinational State of Bolivia":"BO","Brazil":"BR","Federative Republic of Brazil":"BR","Barbados":"BB","Brunei Darussalam":"BN","Bhutan":"BT","Kingdom of Bhutan":"BT","Bouvet Island":"BV","Botswana":"BW","Republic of Botswana":"BW","Central African Republic":"CF","Canada":"CA","Cocos (Keeling) Islands":"CC","Switzerland":"CH","Swiss Confederation":"CH","Chile":"CL","Republic of Chile":"CL","China":"CN","People's Republic of China":"CN","Côte d'Ivoire":"CI","Republic of Côte d'Ivoire":"CI","Cameroon":"CM","Republic of Cameroon":"CM","Congo, The Democratic Republic of the":"CD","Congo":"CG","Republic of the Congo":"CG","Cook Islands":"CK","Colombia":"CO","Republic of Colombia":"CO","Comoros":"KM","Union of the Comoros":"KM","Cabo Verde":"CV","Republic of Cabo Verde":"CV","Costa Rica":"CR","Republic of Costa Rica":"CR","Cuba":"CU","Republic of Cuba":"CU","Curaçao":"CW","Christmas Island":"CX","Cayman Islands":"KY","Cyprus":"CY","Republic of Cyprus":"CY","Czechia":"CZ","Czech Republic":"CZ","Germany":"DE","Federal Republic of Germany":"DE","Djibouti":"DJ","Republic of Djibouti":"DJ","Dominica":"DM","Commonwealth of Dominica":"DM","Denmark":"DK","Kingdom of Denmark":"DK","Dominican Republic":"DO","Algeria":"DZ","People's Democratic Republic of Algeria":"DZ","Ecuador":"EC","Republic of Ecuador":"EC","Egypt":"EG","Arab Republic of Egypt":"EG","Eritrea":"ER","the State of Eritrea":"ER","Western Sahara":"EH","Spain":"ES","Kingdom of Spain":"ES","Estonia":"EE","Republic of Estonia":"EE","Ethiopia":"ET","Federal Democratic Republic of Ethiopia":"ET","Finland":"FI","Republic of Finland":"FI","Fiji":"FJ","Republic of Fiji":"FJ","Falkland Islands (Malvinas)":"FK","France":"FR","French Republic":"FR","Faroe Islands":"FO","Micronesia, Federated States of":"FM","Federated States of Micronesia":"FM","Gabon":"GA","Gabonese Republic":"GA","United Kingdom":"GB","United Kingdom of Great Britain and Northern Ireland":"GB","Georgia":"GE","Guernsey":"GG","Ghana":"GH","Republic of Ghana":"GH","Gibraltar":"GI","Guinea":"GN","Republic of Guinea":"GN","Guadeloupe":"GP","Gambia":"GM","Republic of the Gambia":"GM","Guinea-Bissau":"GW","Republic of Guinea-Bissau":"GW","Equatorial Guinea":"GQ","Republic of Equatorial Guinea":"GQ","Greece":"GR","Hellenic Republic":"GR","Grenada":"GD","Greenland":"GL","Guatemala":"GT","Republic of Guatemala":"GT","French Guiana":"GF","Guam":"GU","Guyana":"GY","Republic of Guyana":"GY","Hong Kong":"HK","Hong Kong Special Administrative Region of China":"HK","Heard Island and McDonald Islands":"HM","Honduras":"HN","Republic of Honduras":"HN","Croatia":"HR","Republic of Croatia":"HR","Haiti":"HT","Republic of Haiti":"HT","Hungary":"HU","Indonesia":"ID","Republic of Indonesia":"ID","Isle of Man":"IM","India":"IN","Republic of India":"IN","British Indian Ocean Territory":"IO","Ireland":"IE","Iran, Islamic Republic of":"IR","Iran":"IR","Islamic Republic of Iran":"IR","Iraq":"IQ","Republic of Iraq":"IQ","Iceland":"IS","Republic of Iceland":"IS","Israel":"IL","State of Israel":"IL","Italy":"IT","Italian Republic":"IT","Jamaica":"JM","Jersey":"JE","Jordan":"JO","Hashemite Kingdom of Jordan":"JO","Japan":"JP","Kazakhstan":"KZ","Republic of Kazakhstan":"KZ","Kenya":"KE","Republic of Kenya":"KE","Kyrgyzstan":"KG","Kyrgyz Republic":"KG","Cambodia":"KH","Kingdom of Cambodia":"KH","Kiribati":"KI","Republic of Kiribati":"KI","Saint Kitts and Nevis":"KN","Korea, Republic of":"KR","South Korea":"KR","Kuwait":"KW","State of Kuwait":"KW","Lao People's Democratic Republic":"LA","Laos":"LA","Lebanon":"LB","Lebanese Republic":"LB","Liberia":"LR","Republic of Liberia":"LR","Libya":"LY","Saint Lucia":"LC","Liechtenstein":"LI","Principality of Liechtenstein":"LI","Sri Lanka":"LK","Democratic Socialist Republic of Sri Lanka":"LK","Lesotho":"LS","Kingdom of Lesotho":"LS","Lithuania":"LT","Republic of Lithuania":"LT","Luxembourg":"LU","Grand Duchy of Luxembourg":"LU","Latvia":"LV","Republic of Latvia":"LV","Macao":"MO","Macao Special Administrative Region of China":"MO","Saint Martin (French part)":"MF","Morocco":"MA","Kingdom of Morocco":"MA","Monaco":"MC","Principality of Monaco":"MC","Moldova, Republic of":"MD","Moldova":"MD","Republic of Moldova":"MD","Madagascar":"MG","Republic of Madagascar":"MG","Maldives":"MV","Republic of Maldives":"MV","Mexico":"MX","United Mexican States":"MX","Marshall Islands":"MH","Republic of the Marshall Islands":"MH","North Macedonia":"MK","Republic of North Macedonia":"MK","Mali":"ML","Republic of Mali":"ML","Malta":"MT","Republic of Malta":"MT","Myanmar":"MM","Republic of Myanmar":"MM","Montenegro":"ME","Mongolia":"MN","Northern Mariana Islands":"MP","Commonwealth of the Northern Mariana Islands":"MP","Mozambique":"MZ","Republic of Mozambique":"MZ","Mauritania":"MR","Islamic Republic of Mauritania":"MR","Montserrat":"MS","Martinique":"MQ","Mauritius":"MU","Republic of Mauritius":"MU","Malawi":"MW","Republic of Malawi":"MW","Malaysia":"MY","Mayotte":"YT","Namibia":"NA","Republic of Namibia":"NA","New Caledonia":"NC","Niger":"NE","Republic of the Niger":"NE","Norfolk Island":"NF","Nigeria":"NG","Federal Republic of Nigeria":"NG","Nicaragua":"NI","Republic of Nicaragua":"NI","Niue":"NU","Netherlands":"NL","Kingdom of the Netherlands":"NL","Norway":"NO","Kingdom of Norway":"NO","Nepal":"NP","Federal Democratic Republic of Nepal":"NP","Nauru":"NR","Republic of Nauru":"NR","New Zealand":"NZ","Oman":"OM","Sultanate of Oman":"OM","Pakistan":"PK","Islamic Republic of Pakistan":"PK","Panama":"PA","Republic of Panama":"PA","Pitcairn":"PN","Peru":"PE","Republic of Peru":"PE","Philippines":"PH","Republic of the Philippines":"PH","Palau":"PW","Republic of Palau":"PW","Papua New Guinea":"PG","Independent State of Papua New Guinea":"PG","Poland":"PL","Republic of Poland":"PL","Puerto Rico":"PR","Korea, Democratic People's Republic of":"KP","North Korea":"KP","Democratic People's Republic of Korea":"KP","Portugal":"PT","Portuguese Republic":"PT","Paraguay":"PY","Republic of Paraguay":"PY","Palestine, State of":"PS","the State of Palestine":"PS","French Polynesia":"PF","Qatar":"QA","State of Qatar":"QA","Réunion":"RE","Romania":"RO","Russian Federation":"RU","Rwanda":"RW","Rwandese Republic":"RW","Saudi Arabia":"SA","Kingdom of Saudi Arabia":"SA","Sudan":"SD","Republic of the Sudan":"SD","Senegal":"SN","Republic of Senegal":"SN","Singapore":"SG","Republic of Singapore":"SG","South Georgia and the South Sandwich Islands":"GS","Saint Helena, Ascension and Tristan da Cunha":"SH","Svalbard and Jan Mayen":"SJ","Solomon Islands":"SB","Sierra Leone":"SL","Republic of Sierra Leone":"SL","El Salvador":"SV","Republic of El Salvador":"SV","San Marino":"SM","Republic of San Marino":"SM","Somalia":"SO","Federal Republic of Somalia":"SO","Saint Pierre and Miquelon":"PM","Serbia":"RS","Republic of Serbia":"RS","South Sudan":"SS","Republic of South Sudan":"SS","Sao Tome and Principe":"ST","Democratic Republic of Sao Tome and Principe":"ST","Suriname":"SR","Republic of Suriname":"SR","Slovakia":"SK","Slovak Republic":"SK","Slovenia":"SI","Republic of Slovenia":"SI","Sweden":"SE","Kingdom of Sweden":"SE","Eswatini":"SZ","Kingdom of Eswatini":"SZ","Sint Maarten (Dutch part)":"SX","Seychelles":"SC","Republic of Seychelles":"SC","Syrian Arab Republic":"SY","Syria":"SY","Turks and Caicos Islands":"TC","Chad":"TD","Republic of Chad":"TD","Togo":"TG","Togolese Republic":"TG","Thailand":"TH","Kingdom of Thailand":"TH","Tajikistan":"TJ","Republic of Tajikistan":"TJ","Tokelau":"TK","Turkmenistan":"TM","Timor-Leste":"TL","Democratic Republic of Timor-Leste":"TL","Tonga":"TO","Kingdom of Tonga":"TO","Trinidad and Tobago":"TT","Republic of Trinidad and Tobago":"TT","Tunisia":"TN","Republic of Tunisia":"TN","Türkiye":"TR","Republic of Türkiye":"TR","Tuvalu":"TV","Taiwan, Province of China":"TW","Taiwan":"TW","Tanzania, United Republic of":"TZ","Tanzania":"TZ","United Republic of Tanzania":"TZ","Uganda":"UG","Republic of Uganda":"UG","Ukraine":"UA","United States Minor Outlying Islands":"UM","Uruguay":"UY","Eastern Republic of Uruguay":"UY","United States":"US","United States of America":"US","Uzbekistan":"UZ","Republic of Uzbekistan":"UZ","Holy See (Vatican City State)":"VA","Saint Vincent and the Grenadines":"VC","Venezuela, Bolivarian Republic of":"VE","Venezuela":"VE","Bolivarian Republic of Venezuela":"VE","Virgin Islands, British":"VG","British Virgin Islands":"VG","Virgin Islands, U.S.":"VI","Virgin Islands of the United States":"VI","Viet Nam":"VN","Vietnam":"VN","Socialist Republic of Viet Nam":"VN","Vanuatu":"VU","Republic of Vanuatu":"VU","Wallis and Futuna":"WF","Samoa":"WS","Independent State of Samoa":"WS","Yemen":"YE","Republic of Yemen":"YE","South Africa":"ZA","Republic of South Africa":"ZA","Zambia":"ZM","Republic of Zambia":"ZM","Zimbabwe":"ZW","Republic of Zimbabwe":"ZW","Russia":"RU","Democratic Republic of the Congo":"CD","Côte d’Ivoire":"CI","Ivory Coast":"CI","Cape Verde":"CV","Turkey":"TR","Swaziland":"SZ","Brunei":"BN","Palestine":"PS","Kosovo":"XK","Micronesia":"FM","The Gambia":"GM","The Bahamas":"BS","East Timor":"TL","Macedonia":"MK"};
+function flagFor(name){const code=countryAliases[name]||countryCodes[name]||isoByName[name]||isoByName[Object.keys(isoByName).find(k=>normalizeName(k)===normalizeName(name))];return code&&code.length===2?String.fromCodePoint(...[...code.toUpperCase()].map(c=>127397+c.charCodeAt(0))):'🌐'}
+function lang(){return currentLanguage==='auto'?(navigator.language||'fr').split('-')[0]:currentLanguage}
+function displayCountry(name){try{const code=countryAliases[name]||countryCodes[name]||isoByName[name]||isoByName[Object.keys(isoByName).find(k=>normalizeName(k)===normalizeName(name))]||'';return (code?new Intl.DisplayNames([lang()],{type:'region'}).of(code.toUpperCase()):null)||name}catch{return name}}
+function normalizeName(x){return String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z]/g,'')}
+function taxData(name){const s=initState(name);if(!s.taxes)s.taxes={vat:20,income:[0,11,30,41,45],products:{},customProducts:[]};return s.taxes}
+
+// Couleurs par continent (secours si aucun choix individuel n'est défini)
+const colors={Africa:'#b28a38',Europe:'#3488a7',Asia:'#398b69',NorthAmerica:'#8c6ba7',SouthAmerica:'#a4a33a',Oceania:'#397c8b'};
+
+// COULEURS PERSONNALISÉES PAR PAYS
+// Palette inspirée de ta capture d'écran.
+const countryColors={
+  'Afghanistan':'#A58A45',
+  'Albania':'#647B9B',
+  'Algeria':'#529C91',
+  'Andorra':'#A4A85B',
+  'Angola':'#A77A45',
+  'Antigua and Barbuda':'#8C5C88',
+  'Argentina':'#6596A9',
+  'Armenia':'#9B7552',
+  'Australia':'#286B50',
+  'Austria':'#777D78',
+  'Azerbaijan':'#A77E42',
+  'Bahamas':'#559DA8',
+  'Bahrain':'#9A5848',
+  'Bangladesh':'#A68D3C',
+  'Barbados':'#826A91',
+  'Belarus':'#A7A94A',
+  'Belgium':'#B19B48',
+  'Belize':'#659A70',
+  'Benin':'#A67B52',
+  'Bhutan':'#A58C48',
+  'Bolivia':'#B0A044',
+  'Bosnia and Herzegovina':'#827C9B',
+  'Botswana':'#668C9C',
+  'Brazil':'#286E4E',
+  'Brunei':'#A58D4A',
+  'Bulgaria':'#A6A64B',
+  'Burkina Faso':'#A88B45',
+  'Burundi':'#8D6B83',
+  'Cabo Verde':'#688DA0',
+  'Cambodia':'#A77B46',
+  'Cameroon':'#78964D',
+  'Canada':'#A9503C',
+  'Central African Republic':'#A68A48',
+  'Chad':'#9A624C',
+  'Chile':'#A6A05B',
+  'China':'#9B4639',
+  'Colombia':'#A4A43C',
+  'Comoros':'#897A9C',
+  'Republic of the Congo':'#559A70',
+  'Costa Rica':'#659C67',
+  'Côte d’Ivoire':'#B49A46',
+  'Croatia':'#9A718E',
+  'Cuba':'#776A9A',
+  'Cyprus':'#A6A04B',
+  'Czechia':'#748A9B',
+  'Democratic Republic of the Congo':'#6D9145',
+  'Denmark':'#8B718C',
+  'Djibouti':'#A88B49',
+  'Dominica':'#628F65',
+  'Dominican Republic':'#A65A4D',
+  'Ecuador':'#A7A03E',
+  'Egypt':'#A79A49',
+  'El Salvador':'#6298A1',
+  'Equatorial Guinea':'#698B60',
+  'Eritrea':'#A67D48',
+  'Estonia':'#8299A0',
+  'Eswatini':'#8C9C4B',
+  'Ethiopia':'#A6A03D',
+  'Fiji':'#6796A4',
+  'Finland':'#657F9D',
+  'France':'#2686A8',
+  'Gabon':'#5C9875',
+  'Gambia':'#A65C4C',
+  'Georgia':'#A58C4A',
+  'Germany':'#647C75',
+  'Ghana':'#A68B3C',
+  'Greece':'#6D92A9',
+  'Grenada':'#916A82',
+  'Guatemala':'#6299A1',
+  'Guinea':'#A77C4A',
+  'Guinea-Bissau':'#78944F',
+  'Guyana':'#6D9A69',
+  'Haiti':'#8B648F',
+  'Honduras':'#6598A7',
+  'Hungary':'#A67D48',
+  'Iceland':'#698FA5',
+  'India':'#C49A35',
+  'Indonesia':'#A66D46',
+  'Iran':'#579A83',
+  'Iraq':'#A78A4B',
+  'Ireland':'#438D55',
+  'Israel':'#A3A04C',
+  'Italy':'#4C9B55',
+  'Jamaica':'#69934B',
+  'Japan':'#687E9A',
+  'Jordan':'#A78B4A',
+  'Kazakhstan':'#5C9B91',
+  'Kenya':'#A08A48',
+  'Kiribati':'#6599A8',
+  'Kuwait':'#A68B48',
+  'Kyrgyzstan':'#A6A14A',
+  'Laos':'#A77A4A',
+  'Latvia':'#9A7892',
+  'Lebanon':'#A56C58',
+  'Lesotho':'#7C8F9B',
+  'Liberia':'#5C976A',
+  'Libya':'#75A044',
+  'Liechtenstein':'#8A8D83',
+  'Lithuania':'#A7A54B',
+  'Luxembourg':'#7B8C99',
+  'Madagascar':'#A77A4B',
+  'Malawi':'#67964D',
+  'Malaysia':'#9C6F48',
+  'Maldives':'#6599A8',
+  'Mali':'#B5A333',
+  'Malta':'#9A7188',
+  'Marshall Islands':'#6C91A0',
+  'Mauritania':'#6C985B',
+  'Mauritius':'#7E8C9D',
+  'Mexico':'#4C9950',
+  'Micronesia':'#6397A7',
+  'Moldova':'#A5A04B',
+  'Monaco':'#A77A82',
+  'Mongolia':'#A8B82E',
+  'Montenegro':'#817B93',
+  'Morocco':'#A47A48',
+  'Mozambique':'#A1A13D',
+  'Myanmar':'#A18B4A',
+  'Namibia':'#967A54',
+  'Nauru':'#6799A5',
+  'Nepal':'#A68D43',
+  'Netherlands':'#A58A46',
+  'New Zealand':'#4B8A68',
+  'Nicaragua':'#6D9BA0',
+  'Niger':'#A69A43',
+  'Nigeria':'#58965D',
+  'North Korea':'#8B6B8C',
+  'North Macedonia':'#A99A3B',
+  'Norway':'#A57A4A',
+  'Oman':'#A58A4B',
+  'Pakistan':'#579A82',
+  'Palau':'#6599A5',
+  'Palestine':'#8A7B62',
+  'Panama':'#7199A5',
+  'Papua New Guinea':'#A76E45',
+  'Paraguay':'#6B9654',
+  'Peru':'#81719C',
+  'Philippines':'#A17D4A',
+  'Poland':'#AD83A8',
+  'Portugal':'#326E4B',
+  'Qatar':'#98718D',
+  'Romania':'#A9A348',
+  'Russia':'#236B5C',
+  'Rwanda':'#6C9A73',
+  'Saint Kitts and Nevis':'#8A718F',
+  'Saint Lucia':'#6A98A4',
+  'Saint Vincent and the Grenadines':'#6A965A',
+  'Samoa':'#A66B4B',
+  'San Marino':'#8C8A75',
+  'Sao Tome and Principe':'#57966B',
+  'Saudi Arabia':'#A6A047',
+  'Senegal':'#A8A03C',
+  'Serbia':'#8A718E',
+  'Seychelles':'#6698A1',
+  'Sierra Leone':'#68966D',
+  'Singapore':'#A45D52',
+  'Slovakia':'#7C8E9A',
+  'Slovenia':'#6A947A',
+  'Solomon Islands':'#A58B49',
+  'Somalia':'#A6A34A',
+  'South Africa':'#A08A53',
+  'South Korea':'#A65D55',
+  'South Sudan':'#8C718A',
+  'Spain':'#A6AA2D',
+  'Sri Lanka':'#A77B46',
+  'Sudan':'#89618C',
+  'Suriname':'#649A80',
+  'Sweden':'#56899A',
+  'Switzerland':'#A54E4A',
+  'Syria':'#A47D4C',
+  'Tajikistan':'#9B9A48',
+  'Tanzania':'#61944F',
+  'Thailand':'#A47B48',
+  'Timor-Leste':'#A56F48',
+  'Togo':'#6D965F',
+  'Tonga':'#A56A4D',
+  'Trinidad and Tobago':'#9A594B',
+  'Tunisia':'#A77C48',
+  'Turkey':'#A17B46',
+  'Turkmenistan':'#A4A14A',
+  'Tuvalu':'#6699A5',
+  'Uganda':'#78964D',
+  'Ukraine':'#A9B33B',
+  'United Arab Emirates':'#A48B48',
+  'United Kingdom':'#493D65',
+  'United States':'#55A8B5',
+  'Uruguay':'#6696A6',
+  'Uzbekistan':'#A5A44A',
+  'Vanuatu':'#9C6E48',
+  'Vatican City':'#8D8B75',
+  'Venezuela':'#A7A13A',
+  'Vietnam':'#A34C40',
+  'Yemen':'#A47A48',
+  'Zambia':'#61924E',
+  'Zimbabwe':'#A27D48',
+  'Antarctica':'#4D6B85'
+};
+const personalities=["pragmatique et prudent","ambitieux et fier","pacifiste mais ferme","commerçant et opportuniste","nationaliste et méfiant","diplomate et conciliant"];
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const key=(a,b)=>[a,b].sort().join("|");
+function addLog(t){const d=document.createElement('div');d.className='logitem';d.textContent=`${year} — ${t}`;$('eventLog').prepend(d)}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function getRel(a,b){return relations[key(a,b)]??0}
+function setRel(a,b,v){relations[key(a,b)]=Math.max(-100,Math.min(100,v))}
+function initState(name){if(!state[name])state[name]={economy:45+Math.floor(Math.random()*45),military:35+Math.floor(Math.random()*60),treasury:500+Math.floor(Math.random()*1500),stability:55+Math.floor(Math.random()*40),population:8+Math.floor(Math.random()*90),personality:pick(personalities),leader:"Chef d'État",allies:[],conquered:[],taxRevenue:0};taxDataSafe(name);return state[name]}
+function taxDataSafe(name){const s=state[name];if(s&&!s.taxes)s.taxes={vat:20,income:[0,11,30,41,45],products:{},customProducts:[]}}
+function setPlayer(name){player=name;initState(name);saveGame();$('startScreen').style.display='none';$('topCountry').textContent=displayCountry(name);addLog(`Tu prends la tête de ${name}.`);updateUI();selectCountry(name)}
+function selectCountry(name){if(!name)return;if(!player){setPlayer(name);return}target=name===player?null:name;updateUI();openCountryPopup(name);const l=countryLayers.get(name);if(l){map.fitBounds(l.getBounds(),{padding:[80,80],maxZoom:5})}}
+function styleFeature(f){
+ const n=f.properties?.COUNTRY||"Inconnu";
+ const continentColor=colors[f.properties?.CONTINENT]||'#60758a';
+ // Couleur individuelle du pays, sinon couleur de son continent.
+ let fill=countryColors[n]||continentColor;
+ // Les couleurs de jeu restent prioritaires.
+ if(n===player)fill='#d5a93f';
+ return{color:'#101827',weight:.8,opacity:1,fillColor:fill,fillOpacity:.78};
+}
+function redraw(){countryLayers.forEach(l=>l.setStyle(styleFeature));}
+function openCountryPopup(name){popupCountry=name;activeCountryTab='overview';$('popupCountryName').textContent=displayCountry(name);$('popupFlag').textContent=flagFor(name);$('countryPopup').classList.add('open');renderCountryPopup();}
+function renderCountryPopup(){if(!popupCountry)return;document.querySelectorAll('[data-country-tab]').forEach(b=>b.classList.toggle('active',b.dataset.countryTab===activeCountryTab));const s=initState(popupCountry),t=taxData(popupCountry),body=$('countryPopupBody');
+ if(activeCountryTab==='overview'){
+  body.innerHTML=`<div class="country-stat-grid"><div class="country-stat"><small>Trésor national</small><strong>${s.treasury.toLocaleString('fr-FR')} €</strong></div><div class="country-stat"><small>Recettes fiscales / tour</small><strong>+${Math.round(s.taxRevenue||0).toLocaleString('fr-FR')} €</strong></div><div class="country-stat"><small>Population (donnée publique)</small><strong>${countryMeta[popupCountry]?.population?Number(countryMeta[popupCountry].population).toLocaleString('fr-FR'):'Indisponible'}</strong></div><div class="country-stat"><small>PIB nominal 2024 (USD)</small><strong>${countryMeta[popupCountry]?.gdp?formatMoney(countryMeta[popupCountry].gdp):'Donnée indisponible'}</strong></div></div><div class="tax-note">Le trésor affiché est une valeur de jeu. Le PIB et la population proviennent de données publiques lorsqu’elles sont disponibles ; le PIB n’est pas le solde bancaire de l’État.</div>${t.vat>25?'<div class="economic-warning">⚠️ TVA élevée : la consommation des ménages risque de ralentir, surtout pour les achats non essentiels.</div>':''}<div class="tax-section"><h3>État du pays</h3><div class="tax-row"><span>Puissance militaire</span><b>${s.military}/100</b></div><div class="tax-row"><span>Stabilité</span><b>${s.stability}/100</b></div><div class="tax-row"><span>TVA moyenne</span><b>${t.vat}%</b></div><div class="tax-row"><span>Impôt sur le revenu maximal</span><b>${Math.max(...t.income)}%</b></div></div><div class="country-actions"><button id="chatCountry">💬 Diplomatie</button><button class="success" id="allyCountry" ${popupCountry===player?'disabled':''}>🤝 Alliance</button><button id="warCountry" class="danger" ${popupCountry===player?'disabled':''}>☠️ Déclarer la guerre</button><button id="invadeCountry" class="danger" ${wars.has(key(player||'',popupCountry))?'':'disabled'}>⚔️ Faire avancer l’armée</button></div><button class="primary wide" id="openTaxesFromOverview" ${popupCountry===player?'':'disabled'}>💰 Gérer la fiscalité de mon pays</button>`;
+  $('openTaxesFromOverview').onclick=()=>{if(popupCountry===player){activeCountryTab='tax';renderCountryPopup()}};if($('chatCountry'))$('chatCountry').onclick=()=>{if(popupCountry!==player){target=popupCountry;openChat()}};if($('allyCountry'))$('allyCountry').onclick=()=>{target=popupCountry;alliance()};if($('warCountry'))$('warCountry').onclick=()=>{target=popupCountry;declareWar()};if($('invadeCountry'))$('invadeCountry').onclick=()=>{target=popupCountry;if(wars.has(key(player,target)))askConfirm('Avancer l’armée',`Envoyer les forces vers ${displayCountry(target)} ?`,invade)};
+ }else{
+  if(popupCountry!==player){body.innerHTML='<div class="notice">🔒 Seul le pays que tu diriges peut modifier sa fiscalité. Les autres pays conservent leurs propres politiques.</div><button class="wide" id="backOverview">Retour à l’aperçu</button>';$('backOverview').onclick=()=>{activeCountryTab='overview';renderCountryPopup()};return;}
+  const allProducts=[...productCatalog,...t.customProducts];const query=(window.productFilter||'').toLowerCase();const shown=allProducts.filter(p=>p.name.toLowerCase().includes(query)||p.category.toLowerCase().includes(query)).slice(0,160);
+  body.innerHTML=`<div class="tax-section"><h3>TVA générale</h3><div class="tax-row"><span>Taux standard (%)</span><input id="vatRate" type="number" min="0" max="100" step="0.5" value="${t.vat}"></div><div class="tax-note">Ce taux s'applique par défaut aux produits sans taux personnalisé. Tu peux ensuite modifier chaque produit séparément.</div></div><div class="tax-section"><h3>Impôt sur le revenu — taux par tranche</h3>${['Revenus modestes','Classe moyenne','Revenus aisés','Hauts revenus','Très hauts revenus'].map((label,i)=>`<div class="tax-row"><span>${label}</span><input type="number" min="0" max="100" step="0.5" data-income-bracket="${i}" value="${t.income[i]}">%</div>`).join('')}<div class="tax-note">Taux simplifiés de simulation, modifiables indépendamment pour chaque pays.</div></div><div class="tax-section"><h3>TVA par produit — ${allProducts.length.toLocaleString('fr-FR')} références</h3><input class="product-search" id="productSearch" placeholder="Rechercher : canapé, ordinateur..." value="${window.productFilter||''}"><div class="product-list">${shown.map(p=>{const rate=t.products[p.name]??t.vat;return `<div class="tax-row"><span>${p.name}<small style="display:block;color:#91a0b9">${p.category}</small></span><input type="number" min="0" max="100" step="0.5" data-product-tax="${encodeURIComponent(p.name)}" value="${rate}">%</div>`}).join('')||'<p class="tax-note">Aucun produit trouvé.</p>'}</div><div class="add-product"><input id="newProductName" placeholder="Ajouter un produit..." maxlength="60"><button class="success" id="addProductBtn">Ajouter</button></div><div class="tax-note">Catalogue généré : plus de 3 000 références. Recherche par nom ou catégorie, puis ajoute tes propres produits. Les taux personnalisés sont conservés dans la partie sauvegarde de la partie.</div></div>`;
+  $('vatRate').addEventListener('change',e=>{t.vat=clampTax(e.target.value);saveGame();renderCountryPopup();});
+  body.querySelectorAll('[data-income-bracket]').forEach(el=>el.addEventListener('change',e=>{t.income[Number(e.target.dataset.incomeBracket)]=clampTax(e.target.value);saveGame();renderCountryPopup()}));
+  body.querySelectorAll('[data-product-tax]').forEach(el=>el.addEventListener('change',e=>{t.products[decodeURIComponent(e.target.dataset.productTax)]=clampTax(e.target.value);saveGame();renderCountryPopup()}));
+  $('productSearch').addEventListener('input',e=>{window.productFilter=e.target.value;const pos=e.target.selectionStart;renderCountryPopup();const input=$('productSearch');input.focus();input.setSelectionRange(pos,pos)});
+  $('addProductBtn').onclick=()=>{const name=$('newProductName').value.trim();if(!name)return;if(!allProducts.some(p=>p.name.toLowerCase()===name.toLowerCase()))t.customProducts.push({name,category:'Produit personnalisé',base:30});saveGame();window.productFilter='';renderCountryPopup()};
+ }
+}
+function formatMoney(v){const n=Number(v);if(!Number.isFinite(n))return '—';return new Intl.NumberFormat(lang(),{style:'currency',currency:'USD',notation:'compact',maximumFractionDigits:1}).format(n)}
+async function loadRealCountryData(){
+ // Population et PIB nominal : dernière année disponible via les API publiques.
+ try{
+  const rc=await fetch('https://restcountries.com/v3.1/all?fields=name,cca2,cca3,population');
+  if(rc.ok){const rows=await rc.json();for(const c of rows){const names=[c.name?.common,c.name?.official].filter(Boolean);for(const n of names)isoByName[n]=c.cca2;const match=countries.find(n=>names.some(x=>normalizeName(x)===normalizeName(n))||normalizeName(n)===normalizeName(c.name?.common));if(match){isoByName[match]=c.cca2;countryMeta[match]={population:c.population,iso3:c.cca3};}}}
+  const [popRes,gdpRes]=await Promise.all([fetch('https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL?format=json&per_page=20000&date=2024'),fetch('https://api.worldbank.org/v2/country/all/indicator/NY.GDP.MKTP.CD?format=json&per_page=20000&date=2024')]);
+  if(popRes.ok&&gdpRes.ok){const pop=await popRes.json(),gdp=await gdpRes.json();const latest=arr=>new Map((arr[1]||[]).filter(x=>x.value!=null&&x.countryiso3code).map(x=>[x.countryiso3code,x.value]));const pm=latest(pop),gm=latest(gdp);for(const n of countries){const iso3=countryMeta[n]?.iso3;if(iso3){countryMeta[n].population=pm.get(iso3)||countryMeta[n].population;countryMeta[n].gdp=gm.get(iso3);}}}
+  countries.sort((a,b)=>displayCountry(a).localeCompare(displayCountry(b),lang()));renderStart($('startSearch').value);if(popupCountry&&$('countryPopup').classList.contains('open'))renderCountryPopup();
+ }catch(e){console.warn('Données publiques indisponibles :',e.message);renderStart($('startSearch').value)}
+}
+function makeCountryHover(name){return `<div class="country-hover"><span class="flag">${flagFor(name)}</span><span>${esc(displayCountry(name))}</span></div>`}
+function addWarMarker(name){const l=countryLayers.get(name);if(!l)return;const c=l.getBounds().getCenter();const marker=L.marker(c,{interactive:false,icon:L.divIcon({className:'',html:'<div class="war-marker">☠️</div>',iconSize:[24,24],iconAnchor:[12,12]})}).addTo(map);warMarkers.push(marker)}
+function countryFeatures(name){return features.filter(f=>f.properties?.COUNTRY===name);}
+function pointInsideCountry(latlng,name){
+ if(!window.turf)return false;
+ const pt=turf.point([latlng.lng,latlng.lat]);
+ return countryFeatures(name).some(f=>{try{return turf.booleanPointInPolygon(pt,f)}catch{return false}});
+}
+function randomInteriorPoint(name){
+ const layer=countryLayers.get(name);if(!layer)return null;
+ const bounds=layer.getBounds();
+ for(let i=0;i<100;i++){
+  const p=L.latLng(bounds.getSouth()+Math.random()*(bounds.getNorth()-bounds.getSouth()),
+                   bounds.getWest()+Math.random()*(bounds.getEast()-bounds.getWest()));
+  if(pointInsideCountry(p,name))return p;
+ }
+ return bounds.getCenter();
+}
+function boundaryPair(sourceName,targetName){
+ const src=[],dst=[];
+ const collect=(name,out)=>countryFeatures(name).forEach(f=>{
+  const walk=c=>{if(typeof c[0]==='number')out.push(L.latLng(c[1],c[0]));else c.forEach(walk)};
+  walk(f.geometry?.coordinates||[]);
+ });
+ collect(sourceName,src);collect(targetName,dst);
+ if(!src.length||!dst.length)return null;
+ let best=null,bestD=Infinity;
+ const strideA=Math.max(1,Math.floor(src.length/350)),strideB=Math.max(1,Math.floor(dst.length/350));
+ for(let i=0;i<src.length;i+=strideA)for(let j=0;j<dst.length;j+=strideB){
+  const d=src[i].distanceTo(dst[j]);if(d<bestD){bestD=d;best=[src[i],dst[j]];}
+ }
+ return best;
+}
+function animateArmy(name){
+ const startLayer=countryLayers.get(player),targetLayer=countryLayers.get(name);if(!startLayer||!targetLayer)return;
+ const borders=boundaryPair(player,name),sourceCenter=startLayer.getBounds().getCenter(),targetCenter=targetLayer.getBounds().getCenter();
+ const sourceGate=borders?.[0]||sourceCenter,targetGate=borders?.[1]||targetCenter;
+ const squads=4;
+ for(let squad=0;squad<squads;squad++){
+  const origin=randomInteriorPoint(player)||sourceCenter;
+  const offset=(squad-(squads-1)/2)*0.7;
+  const mid=L.latLng((sourceGate.lat+targetGate.lat)/2+offset,(sourceGate.lng+targetGate.lng)/2-offset);
+  const routePoints=[origin,sourceGate,mid,targetGate,targetCenter];
+  const route=L.polyline(routePoints,{color:'#f0c45b',weight:2.5,dashArray:'7 9',opacity:.78}).addTo(map);
+  const marker=L.marker(origin,{icon:L.divIcon({className:'',html:`<div class="army-marker" title="Colonne ${squad+1}">⚔️</div>`,iconSize:[28,28],iconAnchor:[14,14]})}).addTo(map);
+  armyMarkers.push(marker);
+  const cumulative=[0];let totalDistance=0;
+  for(let i=1;i<routePoints.length;i++){totalDistance+=routePoints[i-1].distanceTo(routePoints[i]);cumulative.push(totalDistance);}
+  // Vitesse de marche réaliste : environ 25 km par jour de campagne.
+  // L'échelle du jeu est de 2 secondes réelles pour 1 jour de marche.
+  // La durée dépend donc de la distance réelle parcourue, pas d'un délai fixe.
+  const campaignKmPerDay=25;
+  const realMillisecondsPerCampaignDay=2000;
+  const duration=Math.max(2000,(totalDistance/1000/campaignKmPerDay)*realMillisecondsPerCampaignDay);
+  const startTime=performance.now();
+  const timer=setInterval(()=>{
+   const progress=Math.min(1,(performance.now()-startTime)/duration),distance=progress*totalDistance;
+   let seg=1;while(seg<cumulative.length-1&&cumulative[seg]<distance)seg++;
+   const span=cumulative[seg]-cumulative[seg-1]||1,local=(distance-cumulative[seg-1])/span;
+   const from=routePoints[seg-1],to=routePoints[seg];
+   marker.setLatLng([from.lat+(to.lat-from.lat)*local,from.lng+(to.lng-from.lng)*local]);
+   if(progress>=1){clearInterval(timer);setTimeout(()=>{if(map.hasLayer(marker))map.removeLayer(marker);if(map.hasLayer(route))map.removeLayer(route)},2500);}
+  },100);
+ }
+}
+function clampTax(v){const n=Number(v);return Number.isFinite(n)?Math.max(0,Math.min(100,n)):0}
+function calculateTaxRevenue(name){const s=initState(name),t=taxData(name);const economicBase=s.economy*s.population*1.7;const vatDemand=Math.max(.12,1-Math.max(0,t.vat-15)*0.012);const vatRevenue=economicBase*(t.vat/100)*0.012*vatDemand;const incomeRate=t.income.reduce((a,b)=>a+b,0)/t.income.length;const incomeRevenue=s.population*22*(incomeRate/100)*0.018;const productRevenue=[...productCatalog,...t.customProducts].reduce((sum,p)=>sum+(p.base||20)*(t.products[p.name]??t.vat)/100*0.035*Math.max(.1,1-Math.max(0,(t.products[p.name]??t.vat)-15)*0.018),0);return Math.max(0,Math.round(vatRevenue+incomeRevenue+productRevenue))}
+function updateUI(){
+ $('year').textContent=year;$('topCountry').textContent=player||'Aucun pays';$('topTreasury').textContent=player?state[player].treasury.toLocaleString('fr-FR')+' €':'—';
+ if(player){const s=initState(player);$('myCountry').textContent=player;$('myStatus').textContent='Gouvernement dirigé par toi · Tour '+turn;$('economy').textContent=s.economy+'/100';$('military').textContent=s.military+'/100';$('treasury').textContent=s.treasury.toLocaleString('fr-FR')+' €';$('stability').textContent=s.stability+'/100'}else{$('myCountry').textContent='Aucun pays sélectionné'}
+ if(target){const s=initState(target),r=getRel(player,target);$('targetName').textContent=target;$('targetStatus').textContent=`Relations : ${r} · Gouverneur ${s.personality}. ${wars.has(key(player,target))?'État de guerre':''}`;['chatBtn','allyBtn','pactBtn','warBtn'].forEach(id=>$(id).disabled=false);$('invadeBtn').disabled=!wars.has(key(player,target))}else{$('targetName').textContent='Aucun pays ciblé';$('targetStatus').textContent='Clique sur un autre pays sur la carte.';['chatBtn','allyBtn','pactBtn','warBtn','invadeBtn'].forEach(id=>$(id).disabled=true)}
+ redraw();if(popupCountry&&$('countryPopup').classList.contains('open'))renderCountryPopup();
+}
+function renderCountries(filter=''){const list=countries.filter(n=>n.toLowerCase().includes(filter.toLowerCase())||displayCountry(n).toLowerCase().includes(filter.toLowerCase())).slice(0,195);$('countryList').innerHTML=list.map(n=>`<div class="country-item ${n===player?'active':''}" data-country="${esc(n)}">${esc(flagFor(n))} ${esc(displayCountry(n))} <span class="muted">${n===player?'Ton pays':'Choisir'}</span></div>`).join('');$('countryList').querySelectorAll('[data-country]').forEach(e=>e.onclick=()=>selectCountry(e.dataset.country))}
+function renderStart(filter=''){const list=countries.filter(n=>displayCountry(n).toLowerCase().includes(filter.toLowerCase())||n.toLowerCase().includes(filter.toLowerCase()));$('startCountries').innerHTML=list.map(n=>`<button data-start="${esc(n)}"><span class="start-flag">${flagFor(n)}</span><span>${esc(displayCountry(n))}<small>Cliquer pour gouverner</small></span></button>`).join('');$('startCountries').querySelectorAll('[data-start]').forEach(e=>e.onclick=()=>setPlayer(e.dataset.start))}
+async function loadMap(){
+ try{const response=await fetch('./mappaxhistoria.json');if(!response.ok)throw Error('HTTP '+response.status);const data=await response.json();features=data.features||[];
+ const grouped=new Map();features.forEach(f=>{const n=f.properties?.COUNTRY;if(!n)return;if(!grouped.has(n))grouped.set(n,[]);grouped.get(n).push(f)});
+ countries=[...grouped.keys()].sort((a,b)=>displayCountry(a).localeCompare(displayCountry(b),lang()));
+ for(const [name,fs] of grouped){const layer=L.geoJSON({type:'FeatureCollection',features:fs},{style:styleFeature,onEachFeature:(f,l)=>l.on('click',()=>selectCountry(name))}).addTo(map);countryLayers.set(name,layer);layer.bindTooltip(()=>makeCountryHover(name),{sticky:true,direction:'top',className:'country-name-tooltip',opacity:1});}
+ const all=L.featureGroup([...countryLayers.values()]);if(all.getBounds().isValid())map.fitBounds(all.getBounds(),{padding:[25,25]});
+ renderStart();addLog(`${countries.length} pays chargés depuis mappaxhistoria.json.`);loadRealCountryData();
+ }catch(err){console.error(err);$('myStatus').textContent="Impossible de charger mappaxhistoria.json. Place le fichier JSON dans le même dossier que ce HTML et lance le tout avec un serveur local."; $('startScreen').querySelector('.modal-content').insertAdjacentHTML('beforeend','<p style="color:#ff9b9b">Erreur de chargement de la carte. Vérifie que le fichier JSON est dans le même dossier et que tu utilises un serveur local.</p>')}
+}
+function governorReply(country,message){
+ const s=initState(country),r=getRel(player,country),lower=message.toLowerCase();
+ if(lower.includes('alliance'))return r>20?`Notre gouvernement, ${country}, est disposé à examiner une alliance. Nous souhaitons toutefois des garanties concrètes et le respect de notre souveraineté.`:`Une alliance immédiate serait prématurée. Nos intérêts ne sont pas encore suffisamment alignés. Poursuivons le dialogue.`;
+ if(lower.includes('guerre')||lower.includes('menace')||lower.includes('envahir'))return `Le gouvernement de ${country} prend vos paroles très au sérieux. Notre peuple attend de nous que nous défendions notre souveraineté. Toute agression aura des conséquences.`;
+ if(lower.includes('commerce')||lower.includes('échange'))return `Un accord commercial pourrait être bénéfique à nos deux économies. Je propose d'ouvrir des négociations techniques entre ${country} et ${player}.`;
+ if(lower.includes('paix')||lower.includes('non-agression'))return `La stabilité régionale est importante. Nous sommes prêts à discuter d'un engagement de non-agression, à condition que chaque partie le respecte.`;
+ const replies=[
+ `Je vous écoute au nom de ${country}. Notre priorité est de protéger nos intérêts nationaux. Que proposez-vous concrètement ?`,
+ `Notre gouvernement suit attentivement l'évolution de la situation. En tant que dirigeant, je dois tenir compte de notre opinion publique et de notre sécurité.`,
+ `Je ne prendrai aucun engagement à la légère. ${country} souhaite entretenir des relations ${r>25?'constructives':'prudentes'} avec votre gouvernement.`,
+ `Votre proposition sera étudiée par notre conseil. Nous attendons des actes autant que des paroles.`,
+ `Soyons francs : ${country} défendra ses intérêts. Mais la diplomatie reste préférable à une crise inutile.`
+ ];return pick(replies);
+}
+function openChat(){if(!target)return;const k=key(player,target);if(!chatHistory[k])chatHistory[k]=[{from:'them',text:`Bienvenue, dirigeant de ${player}. Je m'exprime au nom de ${target}. Notre politique est ${initState(target).personality}. Que souhaitez-vous aborder ?`}];$('chatTitle').textContent=`Discussion diplomatique — ${target}`;$('chatSub').textContent=`${player} ↔ ${target} · Relations : ${getRel(player,target)}`;renderChat();$('chatModal').style.display='flex'}
+function renderChat(){const h=chatHistory[key(player,target)]||[];$('chatLog').innerHTML=h.map(m=>`<div class="bubble ${m.from==='me'?'me':'them'}"><div class="who">${m.from==='me'?esc(player):esc(target)}</div>${esc(m.text)}</div>`).join('');$('chatLog').scrollTop=$('chatLog').scrollHeight}
+function sendMessage(){const msg=$('chatInput').value.trim();if(!msg||!target)return;const k=key(player,target);chatHistory[k]??=[];chatHistory[k].push({from:'me',text:msg});$('chatInput').value='';let reply=governorReply(target,msg);if(msg.length>30&&Math.random()>.5)reply+=' Nous resterons attentifs à la suite de vos décisions.';chatHistory[k].push({from:'them',text:reply});setRel(player,target,getRel(player,target)+(msg.toLowerCase().includes('menace')?-12:2));renderChat();updateUI()}
+function askConfirm(title,text,fn){pending=fn;$('confirmTitle').textContent=title;$('confirmText').textContent=text;$('confirmModal').style.display='flex'}
+function alliance(){const n=target;if(!n)return;askConfirm('Proposer une alliance',`Envoyer une proposition officielle d'alliance à ${n} ? Son gouverneur décidera librement.`,()=>{let chance=35+getRel(player,n)*.55+initState(n).stability*.15;let yes=Math.random()*100<chance;if(yes){initState(player).allies.push(n);initState(n).allies.push(player);setRel(player,n,Math.max(45,getRel(player,n)+35));addLog(`${n} accepte l'alliance avec ton pays.`)}else{setRel(player,n,getRel(player,n)-8);addLog(`${n} refuse ton alliance. Le gouverneur exige davantage de garanties.`)}updateUI()})}
+function pact(){const n=target;if(!n)return;askConfirm('Pacte de non-agression',`Proposer à ${n} un pacte de non-agression de 5 ans ?`,()=>{let yes=Math.random()*100<(55+getRel(player,n)*.4);if(yes){setRel(player,n,getRel(player,n)+20);addLog(`${n} signe un pacte de non-agression.`)}else addLog(`${n} refuse le pacte de non-agression.`);updateUI()})}
+function declareWar(){const n=target;if(!n)return;askConfirm('Déclarer la guerre',`Déclarer officiellement la guerre à ${n} ? Cette décision dégradera les relations et déclenchera une riposte.`,()=>{wars.add(key(player,n));addWarMarker(n);setRel(player,n,-100);saveGame();initState(player).stability=Math.max(0,initState(player).stability-8);addLog(`Guerre déclarée contre ${n}.`);updateUI()})}
+function shrinkCountry(name,km=3){
+ if(!window.turf)return false;
+ let changed=false;
+ const updated=[];
+ for(const f of features){
+  if(f.properties?.COUNTRY!==name){updated.push(f);continue;}
+  try{
+   const reduced=turf.buffer(f,-km,{units:'kilometers'});
+   if(reduced&&reduced.geometry&&turf.area(reduced)>1000000){updated.push(reduced);changed=true;}
+   else {updated.push(f);}
+  }catch{updated.push(f);}
+ }
+ if(!changed)return false;
+ features=updated;
+ const old=countryLayers.get(name);if(old)map.removeLayer(old);
+ const fs=features.filter(f=>f.properties?.COUNTRY===name);
+ const layer=L.geoJSON({type:'FeatureCollection',features:fs},{
+  style:styleFeature,onEachFeature:(f,l)=>l.on('click',()=>selectCountry(name))
+ }).addTo(map);
+ countryLayers.set(name,layer);
+ layer.bindTooltip(()=>makeCountryHover(name),{sticky:true,direction:'top',className:'country-name-tooltip',opacity:1});
+ return true;
+}
+function invade(){if(!target||!wars.has(key(player,target)))return;const name=target,a=initState(player),b=initState(name);const attack=a.military*(.8+Math.random()*.4),defense=b.military*(.8+Math.random()*.4),defenderHasSuperiorMilitary=b.military>a.military;a.treasury=Math.max(0,a.treasury-180);animateArmy(name);if(!defenderHasSuperiorMilitary&&attack>defense){const territoryReduced=shrinkCountry(name,3+Math.random()*3);const loss=Math.max(1,Math.round(b.military*(.025+Math.random()*.035)));b.military=Math.max(1,b.military-loss);b.stability=Math.max(0,b.stability-7);a.military=Math.max(1,a.military-Math.max(1,Math.round(a.military*.012)));addLog(`Avancée réussie contre ${displayCountry(name)} : forces adverses réduites de ${loss} points${territoryReduced?' et territoire visuellement réduit':''}.`);if(!a.conquered.includes(name))a.conquered.push(name);addWarMarker(name);}else{const loss=Math.max(1,Math.round(a.military*(.035+Math.random()*.04)));a.military=Math.max(1,a.military-loss);b.stability=Math.max(0,b.stability-1);addLog(`${displayCountry(name)} repousse l’offensive grâce à sa supériorité militaire. Ton armée perd ${loss} points.`)}saveGame();updateUI();if(popupCountry)renderCountryPopup()}
+function nextTurn(){if(!player){alert('Choisis d’abord ton pays.');return}turn++;if(turn%4===0)year++;const s=initState(player);const revenue=calculateTaxRevenue(player);s.taxRevenue=revenue;s.treasury+=Math.round(s.economy*2.5);s.stability=Math.min(100,s.stability+(Math.random()>.35?1:-2));s.economy=Math.max(1,Math.min(100,s.economy+(Math.random()>.5?1:0)));addLog(`Tour ${turn} terminé. ${revenue.toLocaleString('fr-FR')} € de recettes fiscales estimées par minute de jeu.`);countries.forEach(n=>{if(n!==player){const c=initState(n);const aiRevenue=calculateTaxRevenue(n);c.taxRevenue=aiRevenue;c.treasury+=aiRevenue+Math.round(c.economy*1.5);if(wars.has(key(player,n))&&Math.random()<.12)addLog(`${n} mobilise davantage de forces face à ton pays.`)}});saveGame();updateUI();if(popupCountry)renderCountryPopup()}
+$('accountOpen').onclick=()=>{$('accountModal').style.display='flex';authMessage('');authMessage('',true)};
+$('accountClose').onclick=()=>$('accountModal').style.display='none';
+$('accountModal').addEventListener('click',e=>{if(e.target===$('accountModal'))$('accountModal').style.display='none'});
+$('authSignIn').onclick=()=>signInOrUp('signin');
+$('authSignUp').onclick=()=>signInOrUp('signup');
+$('authPassword').addEventListener('keydown',e=>{if(e.key==='Enter')signInOrUp('signin')});
+$('authSignOut').onclick=async()=>{if(supabaseClient)await supabaseClient.auth.signOut();authUser=null;refreshAuthUI();authMessage('Tu es déconnecté.',true)};
+$('saveNow').onclick=()=>writeCloudSave(true);
+$('startSearch').addEventListener('input',e=>renderStart(e.target.value));loadGame();$('languageSelect').value=currentLanguage||'auto';$('languageSelect').addEventListener('change',e=>{currentLanguage=e.target.value;saveGame();renderStart($('startSearch').value);if(popupCountry)openCountryPopup(popupCountry);if(player)$('topCountry').textContent=displayCountry(player)});
+$('closeCountryPopup').onclick=()=>$('countryPopup').classList.remove('open');document.querySelectorAll('[data-country-tab]').forEach(b=>b.onclick=()=>{activeCountryTab=b.dataset.countryTab;window.productFilter='';renderCountryPopup()});
+$('chatBtn').onclick=openChat;$('openDiplomacy').onclick=()=>{if(target)openChat();else alert('Sélectionne un pays sur la carte pour ouvrir une discussion diplomatique.')};
+$('allyBtn').onclick=alliance;$('pactBtn').onclick=pact;$('warBtn').onclick=declareWar;$('invadeBtn').onclick=()=>{if(target&&wars.has(key(player,target)))askConfirm('Lancer une invasion',`Engager tes forces contre ${target} ? L'issue dépendra de la puissance militaire des deux pays.`,invade)};$('nextTurn').onclick=nextTurn;
+$('sendChat').onclick=sendMessage;$('chatInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendMessage()});
+$('closeChat').onclick=$('closeChat2').onclick=()=>$('chatModal').style.display='none';
+$('cancelConfirm').onclick=$('cancelConfirm2').onclick=()=>{$('confirmModal').style.display='none';pending=null};
+$('confirmAction').onclick=()=>{if(pending)pending();pending=null;$('confirmModal').style.display='none'};
+$('map').addEventListener('contextmenu',e=>e.preventDefault());
+// Le trésor évolue en continu : une minute réelle représente un tour de recettes fiscales.
+setInterval(()=>{if(!player)return;const s=initState(player);const flow=calculateTaxRevenue(player)/60;s.treasury+=flow;$('topTreasury').textContent=Math.floor(s.treasury).toLocaleString(lang())+' €';if(popupCountry===player&&$('countryPopup').classList.contains('open')){const el=$('countryPopupBody').querySelector('.country-stat strong');if(el&&activeCountryTab==='overview')el.textContent=Math.floor(s.treasury).toLocaleString(lang())+' €';}},1000);setInterval(saveGame,10000);
+initAccounts();
+loadMap();
+})();
+</script>
+</body>
+</html>
